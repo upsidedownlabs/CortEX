@@ -38,37 +38,41 @@ body {
 
 /* Design tokens ("Midnight"). Light values are the base; `.dark` overrides them. */
 :root {
-  --app: #f3f0ea;
-  --panel: #fffdf9;
-  --edge: #e3dccf;
-  --ink: #1f1b16;
-  --ink-muted: #655c50;
-  --brand: #8f5a12;
+  --app: #ffffff;
+  --panel: #ffffff;
+  --edge: #e2e8f0;
+  --ink: #020817;
+  --ink-muted: #64748b;
+  --brand: #b45309;
   --brand-fg: #ffffff;
-  --brand-ink: #8f5a12;
-  --chip: #f3ede2;
-  --ok: #3f6b4f;
-  --track: #e6dccb;
-  --tick: #d3c7b2;
-  --hero: #fffdf9;
-  --card-shadow: 0 0.0625rem 0.125rem rgba(40, 30, 10, 0.05), 0 0.625rem 1.75rem rgba(40, 30, 10, 0.05);
+  --brand-ink: #b45309;
+  --btn: #0f172a;
+  --btn-fg: #f8fafc;
+  --chip: #f1f5f9;
+  --ok: #15803d;
+  --track: #e2e8f0;
+  --tick: #cbd5e1;
+  --hero: #ffffff;
+  --card-shadow: 0 0.0625rem 0.125rem rgba(15, 23, 42, 0.05), 0 0.625rem 1.75rem rgba(15, 23, 42, 0.05);
   color-scheme: light;
 }
 
 .dark {
-  --app: #0e1117;
-  --panel: #161a22;
-  --edge: #262c38;
-  --ink: #eceaf2;
-  --ink-muted: #a3a8b8;
-  --brand: #e7b36a;
-  --brand-fg: #1b1306;
-  --brand-ink: #e7b36a;
-  --chip: #1d222c;
-  --ok: #8cc9a0;
-  --track: #2a3140;
-  --tick: #394154;
-  --hero: #161a22;
+  --app: #020817;
+  --panel: #030c21;
+  --edge: #1e293b;
+  --ink: #f8fafc;
+  --ink-muted: #94a3b8;
+  --brand: #fbbf24;
+  --brand-fg: #0f172a;
+  --brand-ink: #fbbf24;
+  --btn: #f8fafc;
+  --btn-fg: #0f172a;
+  --chip: #1e293b;
+  --ok: #4ade80;
+  --track: #1e293b;
+  --tick: #334155;
+  --hero: #030c21;
   --card-shadow: 0 0.0625rem 0.125rem rgba(0, 0, 0, 0.4), 0 0.625rem 1.75rem rgba(0, 0, 0, 0.3);
   color-scheme: dark;
 }
@@ -83,6 +87,8 @@ body {
   --color-brand: var(--brand);
   --color-brand-fg: var(--brand-fg);
   --color-brand-ink: var(--brand-ink);
+  --color-btn: var(--btn);
+  --color-btn-fg: var(--btn-fg);
   --color-chip: var(--chip);
   --color-ok: var(--ok);
   --shadow-card: var(--card-shadow);
@@ -94,8 +100,8 @@ body {
   --color-card-foreground: var(--ink);
   --color-popover: var(--panel);
   --color-popover-foreground: var(--ink);
-  --color-primary: var(--brand);
-  --color-primary-foreground: var(--brand-fg);
+  --color-primary: var(--btn);
+  --color-primary-foreground: var(--btn-fg);
   --color-secondary: var(--chip);
   --color-secondary-foreground: var(--ink);
   --color-muted: var(--chip);

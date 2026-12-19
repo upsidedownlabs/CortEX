@@ -475,8 +475,8 @@ export default function SignalVisualizer() {
     // 1rem in CSS pixels. The radar chart draws SVG text and strokes in plain user units, so they
     // are scaled from the live root font size to stay in proportion with the rest of the UI.
     const rem = useRootRem();
-    const gridLines = darkMode ? "#394154" : "#D3C7B2";
-    const axisColor = darkMode ? "#A3A8B8" : "#655C50";
+    const gridLines = darkMode ? "#334155" : "#CBD5E1";
+    const axisColor = darkMode ? "#94A3B8" : "#64748B";
 
     const toggleTheme = () => {
         const next = !darkMode;
@@ -572,7 +572,7 @@ export default function SignalVisualizer() {
                     >
                         <span
                             aria-hidden="true"
-                            className={`h-2.5 w-2.5 flex-none rounded-full ${connected ? "bg-ok" : "bg-brand-fg opacity-50"}`}
+                            className={`h-2.5 w-2.5 flex-none rounded-full ${connected ? "bg-ok" : "bg-btn-fg opacity-50"}`}
                         />
                         {connected ? "Disconnect" : "Connect"}
                     </button>

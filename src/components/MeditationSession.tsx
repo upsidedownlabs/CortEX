@@ -734,7 +734,7 @@ export const MeditationSession = ({
                 title={!connected && !isMeditating && !sessionResults ? 'Connect your device to begin' : undefined}
                 className={`min-h-[2.75rem] min-w-[13.125rem] flex-none rounded-full hairline px-9 text-[0.9375rem] font-bold ${primary.disabled
                     ? 'cursor-not-allowed border-edge bg-chip text-ink-muted'
-                    : 'cursor-pointer border-brand bg-brand text-brand-fg hover:opacity-90'}`}
+                    : 'cursor-pointer border-btn bg-btn text-btn-fg hover:opacity-90'}`}
             >
                 {primary.label}
             </button>

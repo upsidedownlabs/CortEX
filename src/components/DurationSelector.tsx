@@ -32,7 +32,7 @@ export const DurationSelector: React.FC<DurationSelectorProps> = ({
             disabled={disabled}
             aria-pressed={selected}
             className={`min-h-[2.125rem] min-w-[3.25rem] rounded-full px-2.5 text-sm font-semibold transition-colors
-              ${selected ? 'bg-brand text-brand-fg shadow-sm' : 'text-ink enabled:hover:bg-panel'}
+              ${selected ? 'bg-btn text-btn-fg shadow-sm' : 'text-ink enabled:hover:bg-panel'}
               ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}
           >
             {duration}

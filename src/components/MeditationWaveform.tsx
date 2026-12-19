@@ -193,7 +193,7 @@ const MeditationAnalysis: React.FC<Props> = ({
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     // Background
-    ctx.fillStyle = token('--chip', '#1d222c');
+    ctx.fillStyle = token('--chip', '#1e293b');
     ctx.fillRect(0, 0, width, height);
 
     const stateColors = {
@@ -226,7 +226,7 @@ const MeditationAnalysis: React.FC<Props> = ({
     });
 
     // Time labels
-    ctx.fillStyle = token('--ink-muted', '#a3a8b8');
+    ctx.fillStyle = token('--ink-muted', '#94a3b8');
     ctx.font = `${0.75 * rem}px ${getComputedStyle(canvas).fontFamily}`;
     ctx.textAlign = 'center';
 
