@@ -4,4 +4,7 @@ const BASE =
     "flex h-10 w-[9.75rem] cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full hairline px-3 text-[1.0625rem] font-semibold tracking-wide transition-colors";
 
 export const HEADER_BTN_OUTLINE = `${BASE} border-edge-strong bg-panel text-ink hover:bg-chip`;
+// Icon-only ghost button (no border, hover fill), as on chords: theme toggle and contributors.
+export const HEADER_BTN_GHOST =
+    "flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-ink transition-colors hover:bg-chip";
 export const HEADER_BTN_PRIMARY = `${BASE} border-btn bg-btn text-btn-fg hover:opacity-90`;

@@ -17,7 +17,7 @@ import Contributors from './Contributors';
 import { WebglPlotCanvasHandle } from "../components/WebglPlotCanvas";
 import HRVPlotCanvas, { HRVPlotCanvasHandle } from '@/components/Hrvwebglplot'
 import { StateIndicator, State } from "@/components/StateIndicator";
-import { HEADER_BTN_OUTLINE, HEADER_BTN_PRIMARY } from "./headerButton";
+import { HEADER_BTN_GHOST, HEADER_BTN_OUTLINE, HEADER_BTN_PRIMARY } from "./headerButton";
 import { SessionResultsModal } from "../components/SessionResultsModal";
 import { predictState } from "@/lib/stateClassifier";
 import { MeditationSession } from '../components/MeditationSession';
@@ -587,10 +587,9 @@ export default function SignalVisualizer() {
                         type="button"
                         onClick={toggleTheme}
                         aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
-                        className={HEADER_BTN_OUTLINE}
+                        className={HEADER_BTN_GHOST}
                     >
-                        {darkMode ? <Sun className="h-4 w-4" strokeWidth={2} /> : <Moon className="h-4 w-4" strokeWidth={2} />}
-                        <span>{darkMode ? "Light mode" : "Dark mode"}</span>
+                        {darkMode ? <Sun className="h-5 w-5" strokeWidth={2} /> : <Moon className="h-5 w-5" strokeWidth={2} />}
                     </button>
                     <Contributors darkMode={darkMode} />
                 </div>

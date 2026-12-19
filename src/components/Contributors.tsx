@@ -15,7 +15,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "../components/ui/avatar";
 import { Dialog, DialogContent, DialogTrigger, DialogTitle } from '../components/ui/dialog';
 import Link from "next/link";
 import { Badge } from "./ui/badge";
-import { HEADER_BTN_OUTLINE } from "./headerButton";
+import { HEADER_BTN_GHOST } from "./headerButton";
+import { Info } from "lucide-react";
 import packageJson from '../../package.json';
 
 interface Contributor {
@@ -58,11 +59,21 @@ export default function Contributors({ darkMode }: ContributorsProps) {
 
   return (
     <Dialog>
-      <DialogTrigger asChild>
-        <button type="button" className={HEADER_BTN_OUTLINE}>
-          Contributors
-        </button>
-      </DialogTrigger>
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <DialogTrigger asChild>
+              <button type="button" className={HEADER_BTN_GHOST}>
+                <Info className="h-5 w-5" strokeWidth={2} />
+                <span className="sr-only">View contributors</span>
+              </button>
+            </DialogTrigger>
+          </TooltipTrigger>
+          <TooltipContent>
+            <p>Contributors</p>
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
 
       <DialogContent className="w-[44rem] max-w-[94vw] hairline border-edge bg-panel p-5 text-ink">
         <DialogTitle className="text-2xl font-semibold">
