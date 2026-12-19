@@ -108,8 +108,8 @@ body {
   --color-input: var(--edge);
   --color-ring: var(--brand);
 
-  --font-sans: var(--font-dm-sans), system-ui, sans-serif;
-  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-poppins), system-ui, sans-serif;
 }
 
 /* Tailwind's built-in shadow sizes are written in px; redefine them in rem so they
