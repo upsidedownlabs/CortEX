@@ -1,6 +1,5 @@
 'use client'
 import React, { useRef, useEffect, useState } from 'react';
-import { Award } from 'lucide-react';
 
 interface EEGSample {
   timestamp?: number;
@@ -161,12 +160,18 @@ const MeditationAnalysis: React.FC<Props> = ({
 
     return () => resizeObserver.disconnect();
   }, []);
-  // Replace the useEffect canvas rendering with this:
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx || !data.length || canvasSize.width === 0) return;
+
+    // Canvas drawing units are device-independent pixels, so every measurement below is
+    // derived from the root font size (1rem) to scale with the rest of the UI. Colours are read
+    // from the theme tokens so the chart follows light/dark mode.
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const token = (name: string, fallback: string) =>
+      getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 
     // Get device pixel ratio for crisp rendering on high-DPI displays
     const dpr = window.devicePixelRatio || 1;
@@ -180,14 +185,15 @@ const MeditationAnalysis: React.FC<Props> = ({
 
     const width = canvasSize.width;
     const height = canvasSize.height;
-    const padding = 20;
+    const padding = 1.25 * rem;
+    const barGap = 0.125 * rem;
     const barWidth = (width - padding * 2) / 12; // Fixed 12 phases
     const maxBarHeight = height - padding * 2;
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Background solid color
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.7)';
+    // Background
+    ctx.fillStyle = token('--chip', '#1d222c');
     ctx.fillRect(0, 0, width, height);
 
     const stateColors = {
@@ -201,17 +207,17 @@ const MeditationAnalysis: React.FC<Props> = ({
       const x = padding + i * barWidth;
       const baseY = height - padding;
 
-      // Draw stacked horizontal bars
+      // Draw stacked bars
       let currentY = baseY;
       const states = ['drowsy', 'deep', 'focused', 'relaxed'] as const;
 
-      states.forEach((state, stateIndex) => {
+      states.forEach((state) => {
         const stateHeight = phase.stateHeights[state] * maxBarHeight * 0.8;
 
-        if (stateHeight > 2) {
+        if (stateHeight > barGap) {
           ctx.fillStyle = stateColors[state];
           ctx.beginPath();
-          ctx.roundRect(x + 2, currentY - stateHeight, barWidth - 4, stateHeight, 2);
+          ctx.roundRect(x + barGap, currentY - stateHeight, barWidth - barGap * 2, stateHeight, barGap);
           ctx.fill();
 
           currentY -= stateHeight;
@@ -220,8 +226,8 @@ const MeditationAnalysis: React.FC<Props> = ({
     });
 
     // Time labels
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.6)';
-    ctx.font = '14px system-ui';
+    ctx.fillStyle = token('--ink-muted', '#a3a8b8');
+    ctx.font = `${0.75 * rem}px ${getComputedStyle(canvas).fontFamily}`;
     ctx.textAlign = 'center';
 
     // Always use the exact duration passed from props
@@ -242,9 +248,9 @@ const MeditationAnalysis: React.FC<Props> = ({
         timeLabel = seconds === 0 ? `${minutes}m` : `${minutes}m${seconds}s`;
       }
 
-      ctx.fillText(timeLabel, x, height - 5);
+      ctx.fillText(timeLabel, x, height - 0.35 * rem);
     }
-  }, [data, metrics.phases, sessionDuration, canvasSize]);
+  }, [data, metrics.phases, sessionDuration, canvasSize, darkMode]);
 
 
   const getPhaseColor = (phase: string) => {
@@ -258,46 +264,30 @@ const MeditationAnalysis: React.FC<Props> = ({
   };
 
   return (
-    <div className={`w-full  h-full  bg-slate-800 rounded-sm overflow-hidden shadow-2xl ${className}`}>
-      <div className="p-6" style={{ padding: '10px' }}>
-        {/* Phases Canvas */}
-        <div className="mb-4">
-          <div className="flex items-center justify-between mb-2" style={{ padding: '10px' }}>
-            <span className="text-sm text-slate-400">Session Phases</span>
-            <span className="text-xs text-slate-500">{metrics.phases.length} phases detected</span>
-          </div>
-          <div className="w-full h-[120px]">
-            <canvas
-              ref={canvasRef}
-              className="w-full h-full rounded-xl"
-              style={{
-                width: '100%',
-                height: '100%',
-                display: 'block' // Removes extra space below canvas
-              }}
-            />
-          </div>
-        </div>
-        {/* Meditation Breakdown */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6 h-20">
-
-          {Object.entries(metrics.statePercentages).map(([state, pct]) => (
-            <div key={state} className="flex items-center gap-2">
-              <div className={`w-3 h-3 rounded-full ${getPhaseColor(state)}`}></div>
-              <div className="text-xs text-slate-300">{state}</div>
-            </div>
-
-          ))}
-        </div>
-
-        {/* Session Insights */}
-        <div className="mt-6 p-4 bg-emerald-900/20 rounded-xl border border-emerald-800/30" style={{ padding: '10px' }}>
-
-          <span className="text-sm text-slate-200 mt-2 block ">CortEX application is an open-source free to use software designed to work with Neuro PlayGround Lite. It's is a wellness and research tool, not a medical application and should not be treated like one. There is no Warranty, you may use it on your own risk. You agree to the terms if you use the application.
-          </span>
-        </div>
-
+    <div className={`flex h-full min-h-0 w-full flex-col gap-3 ${className}`}>
+      {/* Phases canvas: takes whatever height the parent gives it */}
+      <div className="flex flex-none items-center justify-between">
+        <span className="text-sm font-semibold">Session Phases</span>
+        <span className="text-xs text-ink-muted">{metrics.phases.length} phases detected</span>
       </div>
+      <div className="relative min-h-0 flex-1">
+        <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full rounded-lg" />
+      </div>
+
+      {/* Legend */}
+      <div className="grid flex-none grid-cols-4 gap-2">
+        {Object.keys(metrics.statePercentages).map((state) => (
+          <div key={state} className="flex items-center gap-2">
+            <div className={`h-3 w-3 rounded-full ${getPhaseColor(state)}`}></div>
+            <div className="text-xs text-ink-muted">{state}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Disclaimer */}
+      <p className="flex-none rounded-lg bg-chip p-3 text-xs leading-relaxed text-ink-muted">
+        CortEX application is an open-source free to use software designed to work with Neuro PlayGround Lite. It&apos;s is a wellness and research tool, not a medical application and should not be treated like one. There is no Warranty, you may use it on your own risk. You agree to the terms if you use the application.
+      </p>
     </div>
   );
 };
