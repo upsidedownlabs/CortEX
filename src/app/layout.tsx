@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { DM_Sans, Fraunces } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const dmSans = DM_Sans({
+  variable: "--font-dm-sans",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const fraunces = Fraunces({
+  variable: "--font-fraunces",
   subsets: ["latin"],
+  style: ["normal", "italic"],
 });
 
 export const metadata: Metadata = {
@@ -23,16 +24,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="h-full">
+    // Dark is the default theme; the app removes the `dark` class on load if the user saved
+    // light mode. suppressHydrationWarning covers that client-side class change.
+    <html lang="en" className="dark h-full" suppressHydrationWarning>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
       </head>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased h-full min-h-screen bg-gray-50 dark:bg-gray-900 overflow-x-hidden`}
-      >
-        <div className="min-h-screen w-full max-w-full">
-          {children}
-        </div>
+      <body className={`${dmSans.variable} ${fraunces.variable} font-sans antialiased h-full bg-app text-ink`}>
+        {children}
       </body>
     </html>
   );
