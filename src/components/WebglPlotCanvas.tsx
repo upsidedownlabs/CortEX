@@ -66,7 +66,7 @@ type Props = {
       for (let j = 1; j < numGridLines; j++) {
         const gridLineX = document.createElement("div")
         gridLineX.className = "absolute bg-[rgb(128,128,128)]"
-        gridLineX.style.width = "1px"
+        gridLineX.style.width = "0.0625rem"
         gridLineX.style.height = "100%"
         gridLineX.style.left = `${((j / numGridLines) * 100).toFixed(3)}%`
         gridLineX.style.opacity = j % 5 === 0
@@ -79,7 +79,7 @@ type Props = {
       for (let j = 1; j < gridnumber; j++) {
         const gridLineY = document.createElement("div")
         gridLineY.className = "absolute bg-[rgb(128,128,128)]"
-        gridLineY.style.height = "1px"
+        gridLineY.style.height = "0.0625rem"
         gridLineY.style.width = "100%"
         gridLineY.style.top = `${((j / gridnumber) * 100).toFixed(3)}%`
         gridLineY.style.opacity = j % 5 === 0
