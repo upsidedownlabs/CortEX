@@ -58,24 +58,11 @@ export default function Contributors({ darkMode }: ContributorsProps) {
 
   return (
     <Dialog>
-      <TooltipProvider>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <DialogTrigger asChild>
-              <button
-                type="button"
-                className={HEADER_BTN_OUTLINE}
-                aria-label="View contributors"
-              >
-                <span>Contributors</span>
-              </button>
-            </DialogTrigger>
-          </TooltipTrigger>
-          <TooltipContent>
-            <p>Contributors</p>
-          </TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
+      <DialogTrigger asChild>
+        <button type="button" className={HEADER_BTN_OUTLINE}>
+          Contributors
+        </button>
+      </DialogTrigger>
 
       <DialogContent className="w-[44rem] max-w-[94vw] hairline border-edge bg-panel p-5 text-ink">
         <DialogTitle className="text-2xl font-semibold">
