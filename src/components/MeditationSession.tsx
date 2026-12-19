@@ -659,7 +659,7 @@ export const MeditationSession = ({
             ? 'remaining'
             : sessionResults || isMeditating
                 ? 'session complete'
-                : 'ready when you are';
+                : '';
     const hintText = isMeditating
         ? (timeLeft > 0 ? 'No early stopping: the session ends at 00:00' : 'Session completed!')
         : sessionResults
@@ -716,7 +716,7 @@ export const MeditationSession = ({
                     <div className="font-display text-[19cqmin] font-medium leading-none tracking-tight">
                         {clockText}
                     </div>
-                    <div className="mt-[3cqmin] text-[5.2cqmin] text-ink-muted">{subText}</div>
+                    {subText && <div className="mt-[3cqmin] text-[5.2cqmin] text-ink-muted">{subText}</div>}
                 </div>
             </div>
 
