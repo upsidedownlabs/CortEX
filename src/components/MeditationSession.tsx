@@ -733,7 +733,7 @@ export const MeditationSession = ({
                 disabled={primary.disabled}
                 title={!connected && !isMeditating && !sessionResults ? 'Connect your device to begin' : undefined}
                 className={`min-h-[2.75rem] min-w-[13.125rem] flex-none rounded-full hairline px-9 text-[0.9375rem] font-bold ${primary.disabled
-                    ? 'cursor-not-allowed border-edge bg-chip text-ink-muted'
+                    ? 'cursor-not-allowed border-edge-strong bg-chip text-ink-muted'
                     : 'cursor-pointer border-btn bg-btn text-btn-fg hover:opacity-90'}`}
             >
                 {primary.label}
@@ -746,7 +746,7 @@ export const MeditationSession = ({
                         <button
                             type="button"
                             onClick={() => downloadSessionResults('pdf')}
-                            className="min-h-[2.125rem] cursor-pointer whitespace-nowrap rounded-lg hairline border-edge bg-panel px-3.5 text-[0.8125rem] font-semibold text-ink hover:bg-chip"
+                            className="min-h-[2.125rem] cursor-pointer whitespace-nowrap rounded-lg hairline border-edge-strong bg-panel px-3.5 text-[0.8125rem] font-semibold text-ink hover:bg-chip"
                         >
                             Download PDF
                         </button>

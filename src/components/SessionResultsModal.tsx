@@ -95,7 +95,7 @@ export function SessionResultsModal({
                     <button
                         type="button"
                         onClick={onClose}
-                        className="min-h-[2.25rem] cursor-pointer rounded-lg hairline border-edge bg-panel px-4 text-sm font-semibold hover:bg-chip"
+                        className="min-h-[2.25rem] cursor-pointer rounded-lg hairline border-edge-strong bg-panel px-4 text-sm font-semibold hover:bg-chip"
                     >
                         Close
                     </button>

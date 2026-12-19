@@ -632,7 +632,7 @@ export default function SignalVisualizer() {
                                     <button
                                         type="button"
                                         onClick={() => setSessionResults(null)}
-                                        className="min-h-[2.125rem] cursor-pointer whitespace-nowrap rounded-lg hairline border-edge bg-panel px-3.5 text-[0.8125rem] font-semibold text-ink hover:bg-chip"
+                                        className="min-h-[2.125rem] cursor-pointer whitespace-nowrap rounded-lg hairline border-edge-strong bg-panel px-3.5 text-[0.8125rem] font-semibold text-ink hover:bg-chip"
                                     >
                                         New session
                                     </button>

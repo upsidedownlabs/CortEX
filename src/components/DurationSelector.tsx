@@ -20,7 +20,7 @@ export const DurationSelector: React.FC<DurationSelectorProps> = ({
     <div
       role="group"
       aria-label="Session length in minutes"
-      className={`flex flex-none rounded-full hairline border-edge bg-chip p-[0.1875rem] ${disabled ? 'opacity-50' : ''}`}
+      className={`flex flex-none rounded-full hairline border-edge-strong bg-chip p-[0.1875rem] ${disabled ? 'opacity-50' : ''}`}
     >
       {DURATIONS.map((duration) => {
         const selected = selectedDuration === duration;

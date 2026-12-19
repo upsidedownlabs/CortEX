@@ -41,6 +41,7 @@ body {
   --app: #ffffff;
   --panel: #ffffff;
   --edge: #e2e8f0;
+  --edge-strong: #b6c2d1;
   --ink: #020817;
   --ink-muted: #64748b;
   --brand: #b45309;
@@ -61,6 +62,7 @@ body {
   --app: #020817;
   --panel: #030c21;
   --edge: #1e293b;
+  --edge-strong: #3e4c63;
   --ink: #f8fafc;
   --ink-muted: #94a3b8;
   --brand: #fbbf24;
@@ -82,6 +84,7 @@ body {
   --color-app: var(--app);
   --color-panel: var(--panel);
   --color-edge: var(--edge);
+  --color-edge-strong: var(--edge-strong);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-brand: var(--brand);
