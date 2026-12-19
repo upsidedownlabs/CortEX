@@ -13,9 +13,9 @@ import {
 } from "../components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "../components/ui/avatar";
 import { Dialog, DialogContent, DialogTrigger, DialogTitle } from '../components/ui/dialog';
-import { CircleAlert } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "./ui/badge";
+import { HEADER_BTN_OUTLINE } from "./headerButton";
 import packageJson from '../../package.json';
 
 interface Contributor {
@@ -53,10 +53,8 @@ const contributors: Contributor[] = [
 ];
 
 export default function Contributors({ darkMode }: ContributorsProps) {
-  const iconBtnClasses = `p-1 rounded-full transition-all duration-300 ${darkMode ? 'text-zinc-200 hover:bg-zinc-700' : 'text-stone-700 hover:bg-zinc-200'
-    } shadow-sm hover:shadow-md`;
-  const primaryAccent = darkMode ? "text-amber-300" : "text-amber-600";
-  const textPrimary = darkMode ? "text-stone-300" : "text-stone-800";
+  const primaryAccent = "text-brand-ink";
+  const textPrimary = "text-ink";
 
   return (
     <Dialog>
@@ -66,27 +64,27 @@ export default function Contributors({ darkMode }: ContributorsProps) {
             <DialogTrigger asChild>
               <button
                 type="button"
-                className={iconBtnClasses}
+                className={HEADER_BTN_OUTLINE}
                 aria-label="View contributors"
               >
-                <CircleAlert className="h-5 w-5 cursor-pointer" />
+                <span>Contributors</span>
               </button>
             </DialogTrigger>
           </TooltipTrigger>
           <TooltipContent>
-            <p className={`${!darkMode ? "bg-[#252529]" : "bg-[#FFFFFF] text-black"}`}>Contributors</p>
+            <p>Contributors</p>
           </TooltipContent>
         </Tooltip>
       </TooltipProvider>
 
-      <DialogContent className={`max-w-[90vw] sm:max-w-[650px] ${darkMode ? "bg-[#252529]" : "bg-[#FFFFFF]"}`} style={{ padding: "10px" }}>
+      <DialogContent className="w-[44rem] max-w-[94vw] hairline border-edge bg-panel p-5 text-ink">
         <DialogTitle className="text-2xl font-semibold">
           <div className="flex items-center space-x-4 gap-2">
-            <h1 className="text-sm sm:text-base md:text-lg lg:text-xl xl:text-2xl font-light tracking-tight">
+            <h1 className="font-display text-2xl tracking-tight">
               <span className={`font-bold ${textPrimary}`}>Cort</span>
               <span className={`${primaryAccent} font-bold`}>EX</span>
             </h1>
-            <Badge  className={`text-xs ${darkMode ? 'text-[#252529] bg-[#94A3B8]' : 'text-[#FFFFFF] bg-[#64748B]'}`} style={{padding:"2px"}}>
+            <Badge className="bg-chip px-2 py-0.5 text-xs text-ink-muted">
               v{packageJson.version}
             </Badge>
           </div>
@@ -95,16 +93,16 @@ export default function Contributors({ darkMode }: ContributorsProps) {
         <Card className="border-none shadow-none">
           <CardHeader className="p-0 mb-4">
             <div className="flex flex-col items-center w-full">
-              <p className={`text-2xl font-semibold ${!darkMode ? "text-[#252529]" : "text-[#FFFFFF]"}`}>Contributors</p>
-              <div className={`flex items-center text-sm gap-2 mb-2 ${!darkMode ? "text-[#252529]" : "text-[#FFFFFF]"}`}>
+              <p className="text-2xl font-semibold">Contributors</p>
+              <div className="mb-2 flex items-center gap-2 text-sm text-ink-muted">
                 Listed alphabetically
               </div>
-              <div className={`w-full h-[1px] ${!darkMode ? "bg-stone-200" : "bg-zinc-700"} my-2`} style={{ margin: "10px" }} />
+              <div className="my-3 h-[0.0625rem] w-full bg-edge" />
             </div>
           </CardHeader>
 
           <CardContent className="p-0">
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-4 gap-4">
               {contributors.map((contributor) => (
                 <ContributorCard
                   key={contributor.github}
@@ -143,7 +141,7 @@ function ContributorCard({ contributor, darkMode }: { contributor: Contributor, 
                 </AvatarFallback>
               </Avatar>
 
-              <div className={`text-center ${!darkMode ? "text-[#252529]" : "text-[#FFFFFF]"}`}>
+              <div className="text-center">
                 <p className="font-medium group-hover:text-primary transition-colors">
                   {contributor.name}
                 </p>

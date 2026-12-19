@@ -7,52 +7,38 @@ interface DurationSelectorProps {
   darkMode: boolean;
 }
 
+const DURATIONS = [5, 10, 15, 30, 45, 60];
+
+// Pill-style segmented control (minutes). Colours come from the app theme tokens, so
+// `darkMode` is kept only so existing callers keep compiling.
 export const DurationSelector: React.FC<DurationSelectorProps> = ({
   selectedDuration,
   onDurationChange,
   disabled,
-  darkMode
 }) => {
-  const durations = [5, 10, 15, 30, 45, 60];
-  const buttonbg = darkMode ? "bg-amber-300" : "bg-amber-600";
-  const durationbtnBg = darkMode ? "bg-zinc-700/50" : "bg-stone-100/80";
-
   return (
-    <div className="space-y-4 w-full max-w-md flex flex-col items-center">
-      <h3 className={`text-center text-sm font-medium ${darkMode ? "text-zinc-300" : "text-zinc-700"}`}>
-        Select Meditation Duration
-      </h3>
-
-      <div className="grid grid-cols-3 gap-3 w-[calc(100%-1rem)]">
-        {durations.map((duration) => (
+    <div
+      role="group"
+      aria-label="Session length in minutes"
+      className={`flex flex-none rounded-full hairline border-edge bg-chip p-[0.1875rem] ${disabled ? 'opacity-50' : ''}`}
+    >
+      {DURATIONS.map((duration) => {
+        const selected = selectedDuration === duration;
+        return (
           <button
             key={duration}
+            type="button"
             onClick={() => onDurationChange(duration)}
             disabled={disabled}
-            className={`
-              relative group flex flex-col items-center justify-center p-3 sm:p-4
-              rounded-xl border transition-all duration-200
-              ${selectedDuration === duration
-                ? `${buttonbg} border-amber-700/30 shadow-md transform scale-105`
-                : `${durationbtnBg} border-zinc-200 dark:border-zinc-700 `}
-              ${disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}
-            `}
+            aria-pressed={selected}
+            className={`min-h-[2.125rem] min-w-[3.25rem] rounded-full px-2.5 text-sm font-semibold transition-colors
+              ${selected ? 'bg-brand text-brand-fg shadow-sm' : 'text-ink enabled:hover:bg-panel'}
+              ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}
           >
-            <span className={`text-xl font-semibold mb-1 ${selectedDuration === duration
-              ? 'text-zinc-800/90'
-              : darkMode ? 'text-zinc-200' : 'text-zinc-800'}`}>
-              {duration}
-            </span>
-            <span className={`text-xs ${selectedDuration === duration
-              ? 'text-zinc-800/80'
-              : darkMode ? 'text-zinc-400' : 'text-zinc-500'}`}>
-              min
-            </span>
-
+            {duration}
           </button>
-        ))}
-      </div>
-
+        );
+      })}
     </div>
   );
 };
