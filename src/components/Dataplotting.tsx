@@ -1,6 +1,6 @@
 // app/SignalVisualizer.tsx
 "use client";
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback, useEffect, useLayoutEffect } from "react";
 import { useMotionValue } from "framer-motion";
 import {
     ResponsiveContainer,
@@ -35,7 +35,106 @@ const CHANNEL_COLORS: Record<string, string> = {
 const CARD = "rounded-[1.75rem] hairline border-edge bg-panel shadow-card";
 // Live-trace strip at the bottom of the heart and both EEG cards: one shared size, so the three
 // plots have identical height and sit on the same baseline across the row.
-const PLOT_STRIP = "relative h-[11rem] flex-none overflow-hidden rounded-2xl bg-chip";
+const PLOT_STRIP = "relative h-[calc(10.5rem_+_(100dvh_-_var(--ref-h))_*_0.6)] portrait:h-[8rem] flex-none overflow-hidden rounded-2xl bg-chip";
+
+type RadarPoint = { subject: string; value: number };
+
+// Pentagon radar that fills its box exactly: the gap from the box edge to the top label (Delta)
+// and to the bottom labels (Alpha, Beta) is the same, so the chart sits evenly between the
+// "Electroencephalogram (EEG)" line above and the "Dominant" line below. Recharts only centres
+// the pentagon itself, not its labels, so the labels are measured once the chart has drawn and
+// the radius and centre are solved from the box size.
+function FittedRadar({ data, color, name, rem, gridLines, axisColor }: {
+    data: RadarPoint[];
+    color: string;
+    name: string;
+    rem: number;
+    gridLines: string;
+    axisColor: string;
+}) {
+    const wrapRef = useRef<HTMLDivElement>(null);
+    const [fit, setFit] = useState<{ cx: number; cy: number; r: number } | null>(null);
+
+    useLayoutEffect(() => {
+        const el = wrapRef.current;
+        if (!el) return;
+        let raf = 0;
+        let tries = 0;
+        const measure = () => {
+            const grid = el.querySelector(".recharts-polar-grid");
+            const labels = el.querySelectorAll(".recharts-polar-angle-axis text");
+            const box = el.getBoundingClientRect();
+            if (!grid || labels.length === 0 || box.width === 0 || box.height === 0) {
+                if (tries++ < 30) raf = requestAnimationFrame(measure);
+                return;
+            }
+            const g = grid.getBoundingClientRect();
+            let top = Infinity, bottom = -Infinity, left = Infinity, right = -Infinity;
+            labels.forEach((t) => {
+                const b = t.getBoundingClientRect();
+                top = Math.min(top, b.top); bottom = Math.max(bottom, b.bottom);
+                left = Math.min(left, b.left); right = Math.max(right, b.right);
+            });
+            const extraT = Math.max(0, g.top - top), extraB = Math.max(0, bottom - g.bottom);
+            const extraL = Math.max(0, g.left - left), extraR = Math.max(0, right - g.right);
+            const tall = 1 + Math.cos(Math.PI / 5);      // pentagon height / radius
+            const wide = 2 * Math.sin((2 * Math.PI) / 5); // pentagon width / radius
+            const r = Math.max(0, Math.min(
+                (box.height - extraT - extraB) / tall,
+                (box.width - extraL - extraR) / wide,
+            ));
+            const slack = box.height - extraT - extraB - tall * r;
+            const next = { cx: box.width / 2 + (extraL - extraR) / 2, cy: extraT + slack / 2 + r, r };
+            setFit((prev) =>
+                prev && Math.abs(prev.cx - next.cx) < 0.5 && Math.abs(prev.cy - next.cy) < 0.5 && Math.abs(prev.r - next.r) < 0.5
+                    ? prev
+                    : next,
+            );
+        };
+        const schedule = () => {
+            cancelAnimationFrame(raf);
+            tries = 0;
+            raf = requestAnimationFrame(measure);
+        };
+        const ro = new ResizeObserver(schedule);
+        ro.observe(el);
+        schedule();
+        return () => {
+            ro.disconnect();
+            cancelAnimationFrame(raf);
+        };
+    }, [rem]);
+
+    return (
+        <div ref={wrapRef} className="h-full w-full">
+            <ResponsiveContainer width="100%" height="100%">
+                <RadarChart
+                    data={data}
+                    cx={fit ? fit.cx : "50%"}
+                    cy={fit ? fit.cy : "50%"}
+                    outerRadius={fit ? fit.r : "65%"}
+                >
+                    <PolarGrid strokeDasharray={`${rem * 0.125} ${rem * 0.1875}`} stroke={gridLines} />
+                    <PolarAngleAxis
+                        dataKey="subject"
+                        tick={{ fill: axisColor, fontSize: rem * 0.9375, fontWeight: 500 }}
+                    />
+                    <PolarRadiusAxis domain={[0, "auto"]} tick={false} axisLine={false} tickLine={false} />
+                    <Radar
+                        name={name}
+                        dataKey="value"
+                        stroke={color}
+                        strokeWidth={rem * 0.11}
+                        fill={color}
+                        fillOpacity={0.22}
+                        dot={{ fill: color, strokeWidth: rem * 0.0625, r: rem * 0.125 }}
+                    />
+                </RadarChart>
+            </ResponsiveContainer>
+        </div>
+    );
+}
+
 
 // Current root font size in CSS pixels (1rem). Needed only for chart libraries that take plain
 // numbers; it follows window resizes and zoom because the root size is fluid (see globals.css).
@@ -489,25 +588,14 @@ export default function SignalVisualizer() {
     };
 
     const renderRadar = (data: { subject: string; value: number }[], color: string, name: string) => (
-        <ResponsiveContainer width="100%" height="100%">
-            <RadarChart data={data.length ? data : bandData} cx="50%" cy="50%" outerRadius="65%">
-                <PolarGrid strokeDasharray={`${rem * 0.125} ${rem * 0.1875}`} stroke={gridLines} />
-                <PolarAngleAxis
-                    dataKey="subject"
-                    tick={{ fill: axisColor, fontSize: rem * 0.9375, fontWeight: 500 }}
-                />
-                <PolarRadiusAxis domain={[0, "auto"]} tick={false} axisLine={false} tickLine={false} />
-                <Radar
-                    name={name}
-                    dataKey="value"
-                    stroke={color}
-                    strokeWidth={rem * 0.11}
-                    fill={color}
-                    fillOpacity={0.22}
-                    dot={{ fill: color, strokeWidth: rem * 0.0625, r: rem * 0.125 }}
-                />
-            </RadarChart>
-        </ResponsiveContainer>
+        <FittedRadar
+            data={data.length ? data : bandData}
+            color={color}
+            name={name}
+            rem={rem}
+            gridLines={gridLines}
+            axisColor={axisColor}
+        />
     );
 
     // Strongest band of the smoothed spectrum, shown under each radar.
