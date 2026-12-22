@@ -608,7 +608,7 @@ export default function SignalVisualizer() {
                 {/* Centre: meditation session on top, heart below */}
                 <div className="flex min-h-0 min-w-0 flex-col gap-card portrait:order-first portrait:col-span-2">
                     <section
-                        className={`${CARD} flex min-h-0 flex-1 flex-col items-center gap-2 px-6 py-4`}
+                        className={`${CARD} flex flex-none flex-col p-card`}
                         style={{ background: "var(--hero)" }}
                         aria-label="Meditation session"
                     >
