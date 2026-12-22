@@ -5,6 +5,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Minus, TrendingDown, TrendingUp } from 'lucide-react';
 import { exportToPDF, SessionResultsType } from './SessionExport/exportToPDF';
 import { DurationSelector } from './DurationSelector';
+import type { SessionTrend } from './SessionResultsModal';
 
 export const MeditationSession = ({
     onStartSession,
@@ -107,6 +108,7 @@ export const MeditationSession = ({
         goodMeditationPct: string;
         averageHRV: number;      // ✅ add this
         averageBPM: number;      // ✅ and this
+        trends: SessionTrend[];
     }) => React.ReactNode;
 }) => {
     const [isMeditating, setIsMeditating] = useState(false);
@@ -619,13 +621,13 @@ export const MeditationSession = ({
     };
 
     const trends = sessionResults ? getProgressTrends() : null;
-    const trendItems: [string, ReturnType<typeof getImprovementText>][] = trends
-        ? [
+    const trendItems: SessionTrend[] = trends
+        ? ([
             ['Meditation', getImprovementText(trends.goodMeditation)],
             ['Focus', getImprovementText(trends.focusScore, 'score')],
             ['Alpha', getImprovementText(trends.alpha * 100)],
             ['Theta', getImprovementText(trends.theta * 100)],
-        ]
+        ] as [string, ReturnType<typeof getImprovementText>][]).map(([label, t]) => ({ label, text: t.text, color: t.color, Icon: t.icon }))
         : [];
 
     // Share of the session completed, drawn as a thin bar under the clock.
@@ -640,13 +642,7 @@ export const MeditationSession = ({
         : sessionResults || isMeditating
             ? 'session complete'
             : '';
-    const hintText = isMeditating
-        ? (timeLeft > 0 ? 'No early stopping: the session ends at 00:00' : 'Session completed!')
-        : sessionResults
-            ? 'Results are saved on this device'
-            : !connected
-                ? 'Connect your device to begin'
-                : 'Choose a length, then begin';
+    const hintText = timeLeft > 0 ? 'No early stopping: ends at 00:00' : 'Session completed!';
 
     // One primary action that changes with the session state.
     const primary = isMeditating
@@ -685,12 +681,47 @@ export const MeditationSession = ({
                 </div>
 
                 <div className="flex min-w-0 flex-col gap-inner">
-                    <DurationSelector
-                        selectedDuration={duration}
-                        onDurationChange={setDuration}
-                        disabled={!connected || isMeditating || !!sessionResults}
-                        darkMode={darkMode}
-                    />
+                    {/* One fixed-size slot: length selector, session hint or result actions share the same space, so the card never changes size. */}
+                    <div className="grid">
+                        <div className={`col-start-1 row-start-1 ${isMeditating || sessionResults ? 'invisible' : ''}`}>
+                            <DurationSelector
+                                selectedDuration={duration}
+                                onDurationChange={setDuration}
+                                disabled={!connected || isMeditating || !!sessionResults}
+                                darkMode={darkMode}
+                            />
+                        </div>
+                        {isMeditating && (
+                            <div role="status" className="col-start-1 row-start-1 flex items-center justify-center overflow-hidden text-center text-[0.8125rem] leading-tight text-ink-muted">
+                                {hintText}
+                            </div>
+                        )}
+                        {sessionResults && !isMeditating && (
+                            <div className="col-start-1 row-start-1 flex items-stretch gap-inner [&>button]:flex-1">
+                                <button
+                                    type="button"
+                                    onClick={() => downloadSessionResults('pdf')}
+                                    className="cursor-pointer whitespace-nowrap rounded-lg hairline border-edge-strong bg-panel px-3.5 text-[0.8125rem] font-semibold text-ink hover:bg-chip"
+                                >
+                                    Download PDF
+                                </button>
+                                {renderSessionResults && renderSessionResults({
+                                    dominantBands: sessionResults.dominantBands,
+                                    mostFrequent: sessionResults.mostFrequent,
+                                    convert: sessionResults.convert,
+                                    avgSymmetry: sessionResults.avgSymmetry,
+                                    duration: sessionResults.formattedDuration,
+                                    averages: sessionResults.averages,
+                                    focusScore: sessionResults.focusScore,
+                                    statePercentages: sessionResults.statePercentages,
+                                    goodMeditationPct: sessionResults.goodMeditationPct,
+                                    averageHRV: sessionResults.averageHRV,
+                                    averageBPM: sessionResults.averageBPM,
+                                    trends: trendItems,
+                                })}
+                            </div>
+                        )}
+                    </div>
 
                     <button
                         type="button"
@@ -704,49 +735,6 @@ export const MeditationSession = ({
                         {primary.label}
                     </button>
                 </div>
-            </div>
-
-            <div className={`flex-none flex-col items-center gap-2 text-center ${isMeditating || sessionResults ? 'flex' : 'hidden'}`}>
-                <div role="status" className="text-[0.8125rem] text-ink-muted">{hintText}</div>
-                {sessionResults && !isMeditating && (
-                    <div className="flex flex-wrap items-center justify-center gap-2">
-                        <button
-                            type="button"
-                            onClick={() => downloadSessionResults('pdf')}
-                            className="min-h-[2.125rem] cursor-pointer whitespace-nowrap rounded-lg hairline border-edge-strong bg-panel px-3.5 text-[0.8125rem] font-semibold text-ink hover:bg-chip"
-                        >
-                            Download PDF
-                        </button>
-                        {renderSessionResults && renderSessionResults({
-                            dominantBands: sessionResults.dominantBands,
-                            mostFrequent: sessionResults.mostFrequent,
-                            convert: sessionResults.convert,
-                            avgSymmetry: sessionResults.avgSymmetry,
-                            duration: sessionResults.formattedDuration,
-                            averages: sessionResults.averages,
-                            focusScore: sessionResults.focusScore,
-                            statePercentages: sessionResults.statePercentages,
-                            goodMeditationPct: sessionResults.goodMeditationPct,
-                            averageHRV: sessionResults.averageHRV,
-                            averageBPM: sessionResults.averageBPM,
-                        })}
-                    </div>
-                )}
-                {sessionResults && !isMeditating && trendItems.length > 0 && (
-                    <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs">
-                        <span className="text-ink-muted">Recent trends</span>
-                        {trendItems.map(([label, t]) => {
-                            const TrendIcon = t.icon;
-                            return (
-                                <span key={label} className={`flex items-center gap-1 whitespace-nowrap ${t.color}`}>
-                                    <span className="text-ink">{label}</span>
-                                    <TrendIcon className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-                                    {t.text}
-                                </span>
-                            );
-                        })}
-                    </div>
-                )}
             </div>
         </div>
     );

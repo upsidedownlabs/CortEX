@@ -2,6 +2,7 @@
 "use client";
 
 import React from "react";
+import type { LucideIcon } from "lucide-react";
 import { Activity, BedDouble, Brain, Circle, Flower2, Leaf, Moon, Star, Target, TriangleAlert } from "lucide-react";
 import MeditationWaveform from "./MeditationWaveform";
 
@@ -14,6 +15,8 @@ type SessionData = {
     symmetry: number;
 };
 
+export type SessionTrend = { label: string; text: string; color: string; Icon: LucideIcon };
+
 export type SessionResultsView = {
     mostFrequent: string;
     avgSymmetry: string;
@@ -22,6 +25,7 @@ export type SessionResultsView = {
     goodMeditationPct: string;
     averageHRV: number;
     averageBPM: number;
+    trends?: SessionTrend[];
 };
 
 // Post-session summary dialog.
@@ -126,6 +130,18 @@ export function SessionResultsModal({
                                     </div>
                                 ))}
                             </div>
+                            {results.trends && results.trends.length > 0 && (
+                                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                                    <span className="text-ink-muted">Recent trends</span>
+                                    {results.trends.map(({ label, text, color, Icon }) => (
+                                        <span key={label} className={`flex items-center gap-1 whitespace-nowrap ${color}`}>
+                                            <span className="text-ink">{label}</span>
+                                            <Icon className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                                            {text}
+                                        </span>
+                                    ))}
+                                </div>
+                            )}
                         </div>
                     </div>
 
