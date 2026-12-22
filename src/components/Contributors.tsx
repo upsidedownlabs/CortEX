@@ -75,7 +75,7 @@ export default function Contributors({ darkMode }: ContributorsProps) {
         </Tooltip>
       </TooltipProvider>
 
-      <DialogContent className="w-[44rem] max-w-[94vw] hairline border-edge bg-panel p-5 text-ink">
+      <DialogContent className="w-[44rem] max-w-[94vw] hairline border-edge bg-panel text-ink">
         <DialogTitle className="text-2xl font-semibold">
           <div className="flex items-center space-x-4 gap-2">
             <h1 className="font-display text-2xl tracking-tight">
@@ -89,18 +89,18 @@ export default function Contributors({ darkMode }: ContributorsProps) {
         </DialogTitle>
 
         <Card className="border-none shadow-none">
-          <CardHeader className="p-0 mb-4">
+          <CardHeader className="mb-inner p-0">
             <div className="flex flex-col items-center w-full">
               <p className="text-2xl font-semibold">Contributors</p>
-              <div className="mb-2 flex items-center gap-2 text-sm text-ink-muted">
+              <div className="mb-inner flex items-center gap-2 text-sm text-ink-muted">
                 Listed alphabetically
               </div>
-              <div className="my-3 h-[0.0625rem] w-full bg-edge" />
+              <div className="h-[0.0625rem] w-full bg-edge" />
             </div>
           </CardHeader>
 
           <CardContent className="p-0">
-            <div className="grid grid-cols-4 gap-4">
+            <div className="grid grid-cols-4 gap-inner">
               {contributors.map((contributor) => (
                 <ContributorCard
                   key={contributor.github}
@@ -127,7 +127,7 @@ function ContributorCard({ contributor, darkMode }: { contributor: Contributor, 
       <TooltipProvider>
         <Tooltip>
           <TooltipTrigger asChild>
-            <div className="flex flex-col items-center space-y-3 p-3 rounded-lg transition-all duration-200 hover:bg-accent">
+            <div className="flex flex-col items-center gap-inner rounded-lg p-inner transition-all duration-200 hover:bg-accent">
               <Avatar className="h-16 w-16 border-2 border-transparent group-hover:border-primary">
                 <AvatarImage
                   src={`${contributor.avatar}?size=128`}
@@ -139,12 +139,12 @@ function ContributorCard({ contributor, darkMode }: { contributor: Contributor, 
                 </AvatarFallback>
               </Avatar>
 
-              <div className="text-center">
+              <div className="relative text-center">
                 <p className="font-medium group-hover:text-primary transition-colors">
                   {contributor.name}
                 </p>
 
-                <p className="text-xs mt-1 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity">
+                <p className="pointer-events-none absolute inset-x-0 top-full text-xs text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">
                   @{contributor.github}
                 </p>
               </div>

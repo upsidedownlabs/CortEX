@@ -8,3 +8,6 @@ export const HEADER_BTN_OUTLINE = `${BASE} border-edge-strong bg-panel text-ink 
 export const HEADER_BTN_GHOST =
     "flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-ink transition-colors hover:bg-chip";
 export const HEADER_BTN_PRIMARY = `${BASE} border-btn bg-btn text-btn-fg hover:opacity-90`;
+// The icon sits 0.625rem inside its 2.5rem click area. Pulling the group out by that much makes the
+// glyphs, not the invisible click areas, line up with the right edge of the cards.
+export const HEADER_GHOST_GROUP_BLEED = "-mr-[0.625rem]";

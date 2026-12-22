@@ -130,6 +130,16 @@ body {
 /* Tailwind's built-in shadow sizes are written in px; redefine them in rem so they
    scale with everything else. */
 @theme {
+  /* Spacing scale: the only spacing values the layout uses (classes: gap-inner, p-card, px-page ...).
+     tight  - between a title and its label, between icons
+     inner  - between items inside a card, around tile content
+     card   - card padding, gap between cards, space above and below the card area
+     page   - left and right page margin */
+  --spacing-tight: 0.375rem;
+  --spacing-inner: 0.75rem;
+  --spacing-card: 1.25rem;
+  --spacing-page: 1.75rem;
+
   --shadow-xs: 0 0.0625rem 0.125rem 0 rgb(0 0 0 / 0.05);
   --shadow-sm: 0 0.0625rem 0.1875rem 0 rgb(0 0 0 / 0.1), 0 0.0625rem 0.125rem -0.0625rem rgb(0 0 0 / 0.1);
   --shadow-md: 0 0.25rem 0.375rem -0.0625rem rgb(0 0 0 / 0.1), 0 0.125rem 0.25rem -0.125rem rgb(0 0 0 / 0.1);

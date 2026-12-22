@@ -28,7 +28,7 @@ const QuoteCard = ({ refreshInterval = 30000 }) => {
 
   return (
     <figure
-      className="m-0 truncate text-left text-[0.8125rem]"
+      className="m-0 line-clamp-2 text-left text-[0.8125rem]"
       title={`${currentQuote.text} — ${currentQuote.author}`}
     >
       <blockquote className="inline font-display text-[0.9375rem] italic text-ink">“{currentQuote.text}”</blockquote>

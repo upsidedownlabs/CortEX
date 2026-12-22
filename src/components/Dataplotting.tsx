@@ -17,7 +17,7 @@ import Contributors from './Contributors';
 import { WebglPlotCanvasHandle } from "../components/WebglPlotCanvas";
 import HRVPlotCanvas, { HRVPlotCanvasHandle } from '@/components/Hrvwebglplot'
 import { StateIndicator, State } from "@/components/StateIndicator";
-import { HEADER_BTN_GHOST, HEADER_BTN_OUTLINE, HEADER_BTN_PRIMARY } from "./headerButton";
+import { HEADER_BTN_GHOST, HEADER_BTN_OUTLINE, HEADER_BTN_PRIMARY, HEADER_GHOST_GROUP_BLEED } from "./headerButton";
 import { SessionResultsModal } from "../components/SessionResultsModal";
 import { predictState } from "@/lib/stateClassifier";
 import { MeditationSession } from '../components/MeditationSession';
@@ -522,8 +522,8 @@ export default function SignalVisualizer() {
         canvasRef: React.Ref<WebglPlotCanvasHandle>;
         channel: number;
     }) => (
-        <section className={`${CARD} flex min-h-0 min-w-0 flex-col gap-2.5 px-5 py-[1.125rem]`} aria-label={opts.title}>
-            <div className="flex flex-none items-start justify-between gap-2.5">
+        <section className={`${CARD} flex min-h-0 min-w-0 flex-col gap-inner p-card`} aria-label={opts.title}>
+            <div className="flex flex-none items-start justify-between gap-inner">
                 <div>
                     <h2 className="font-display text-xl font-medium leading-tight tracking-tight">{opts.title}</h2>
                     <p className="mt-0.5 text-[0.8125rem] text-ink-muted">Electroencephalogram (EEG)</p>
@@ -562,8 +562,8 @@ export default function SignalVisualizer() {
         // same at every screen size, resolution and zoom level.
         <div className="flex h-dvh w-full flex-col overflow-hidden bg-app text-sm text-ink">
             {/* Header: connection on the left, wordmark centred, theme + info on the right */}
-            <header className="grid flex-none grid-cols-[1fr_auto_1fr] items-center gap-4 px-7 py-3.5">
-                <div className="flex items-center gap-2.5">
+            <header className="grid flex-none grid-cols-[1fr_auto_1fr] items-center gap-inner px-page pb-card pt-inner">
+                <div className="flex items-center gap-tight">
                     <button
                         type="button"
                         onClick={connected ? disconnect : connect}
@@ -582,7 +582,7 @@ export default function SignalVisualizer() {
                     Cort<span className="text-brand-ink">EX</span>
                 </h1>
 
-                <div className="flex justify-end gap-2.5">
+                <div className={`flex justify-end gap-tight ${HEADER_GHOST_GROUP_BLEED}`}>
                     <button
                         type="button"
                         onClick={toggleTheme}
@@ -595,7 +595,7 @@ export default function SignalVisualizer() {
                 </div>
             </header>
 
-            <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1.18fr)_minmax(0,1fr)] gap-5 px-7 pb-3.5 pt-1.5 portrait:grid-cols-2 portrait:grid-rows-[minmax(0,1.7fr)_minmax(0,1fr)]">
+            <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1.28fr)_minmax(0,1fr)] gap-card px-page pb-card portrait:grid-cols-2 portrait:grid-rows-[minmax(0,1.45fr)_minmax(0,1fr)]">
                 {renderHemisphere({
                     title: "Left hemisphere",
                     code: "CH0",
@@ -606,7 +606,7 @@ export default function SignalVisualizer() {
                 })}
 
                 {/* Centre: meditation session on top, heart below */}
-                <div className="flex min-h-0 min-w-0 flex-col gap-5 portrait:order-first portrait:col-span-2">
+                <div className="flex min-h-0 min-w-0 flex-col gap-card portrait:order-first portrait:col-span-2">
                     <section
                         className={`${CARD} flex min-h-0 flex-1 flex-col items-center gap-2 px-6 py-4`}
                         style={{ background: "var(--hero)" }}
@@ -650,10 +650,10 @@ export default function SignalVisualizer() {
                     </section>
 
                     <section
-                        className={`${CARD} flex min-h-0 flex-[0_0_50%] flex-col gap-3 overflow-hidden px-5 py-[1.125rem]`}
+                        className={`${CARD} flex min-h-0 flex-1 flex-col gap-inner overflow-hidden p-card`}
                         aria-label="Heart"
                     >
-                        <div className="flex flex-none items-center justify-between gap-2">
+                        <div className="flex flex-none items-center justify-between gap-inner">
                             <h2 className="flex items-center gap-2 font-display text-xl font-medium">
                                 <Heart
                                     className={`h-5 w-5 text-red-600 transition-transform duration-200 dark:text-red-400 ${connected && isBeating ? "scale-125" : "scale-100"}`}
@@ -733,7 +733,7 @@ export default function SignalVisualizer() {
             </main>
 
             {/* Footer: daily wisdom on the left, links on the right */}
-            <footer className="flex flex-none items-center justify-between gap-6 hairline-t border-edge px-7 pb-3.5 pt-2.5 text-[0.8125rem] text-ink-muted">
+            <footer className="flex flex-none items-center justify-between gap-card hairline-t border-edge px-page py-inner text-[0.8125rem] text-ink-muted">
                 <div className="min-w-0 flex-1">
                     <QuoteCard refreshInterval={9000} />
                 </div>
