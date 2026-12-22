@@ -7,26 +7,32 @@
 /* ------------------------------------------------------------------
    Fluid scale: the single source of truth for responsiveness.
 
-   1rem is defined as 1/90 of the window width or 1/56.25 of its height
+   1rem is defined as 1/80 of the window width or 1/45 of its height
    (a 16:9 reference screen), whichever is smaller. Every size in the app is
    written in rem, so the whole UI scales as one piece:
      - it looks identical on every screen size and resolution,
      - browser zoom changes the window size and the scale together, so zoom
        does not change the layout either,
      - the layout always fits, so the page never needs to scroll.
-   Portrait screens use a taller reference (50 x 80) with a stacked layout.
+   Portrait screens use a taller reference (46 x 80) with a stacked layout.
    The second declaration in each pair uses dynamic viewport units (mobile
    browser bars); browsers without them keep the first one.
    ------------------------------------------------------------------ */
+/* Height of the reference screen in rem (see the 1/45 above). Taller windows have more than this, and
+   layout that wants to use the extra height measures it as 100dvh - var(--ref-h). */
+:root {
+  --ref-h: 45rem;
+}
+
 html {
-  font-size: min(calc(100vw / 90), calc(100vh / 56.25));
-  font-size: min(calc(100dvw / 90), calc(100dvh / 56.25));
+  font-size: min(calc(100vw / 80), calc(100vh / 45));
+  font-size: min(calc(100dvw / 80), calc(100dvh / 45));
 }
 
 @media (orientation: portrait) {
   html {
-    font-size: min(calc(100vw / 50), calc(100vh / 80));
-    font-size: min(calc(100dvw / 50), calc(100dvh / 80));
+    font-size: min(calc(100vw / 46), calc(100vh / 80));
+    font-size: min(calc(100dvw / 46), calc(100dvh / 80));
   }
 }
 
