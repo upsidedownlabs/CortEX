@@ -214,3 +214,14 @@ body {
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
+
+/* Card titles: trim the line box to the letters, so the space above a title's tallest letters is
+   exactly the card padding, the same as the space below the last element of the card.
+   Trimming stops at cap height; ascenders (d, f, h, l, t) rise 0.08em above it, so the box is
+   moved down by that much. Browsers without text-box trimming keep the plain line box. */
+@utility title-trim {
+  @supports (text-box: trim-both cap alphabetic) {
+    text-box: trim-both cap alphabetic;
+    margin-top: 0.08em;
+  }
+}

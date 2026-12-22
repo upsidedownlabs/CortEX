@@ -613,8 +613,8 @@ export default function SignalVisualizer() {
         <section className={`${CARD} flex min-h-0 min-w-0 flex-col gap-card p-card`} aria-label={opts.title}>
             <div className="flex flex-none items-start justify-between gap-inner">
                 <div>
-                    <h2 className="font-display text-xl font-medium leading-tight tracking-tight">{opts.title}</h2>
-                    <p className="mt-0.5 text-[0.8125rem] text-ink-muted">Electroencephalogram (EEG)</p>
+                    <h2 className="title-trim font-display text-xl font-medium leading-none tracking-tight">{opts.title}</h2>
+                    <p className="mt-tight text-label text-ink-muted">Electroencephalogram (EEG)</p>
                 </div>
             </div>
             <div className="relative min-h-0 flex-1">
@@ -745,15 +745,21 @@ export default function SignalVisualizer() {
                         aria-label="Heart"
                     >
                         <div className="flex flex-none items-center justify-between gap-inner">
-                            <h2 className="flex items-center gap-2 font-display text-xl font-medium">
+                            {/* Icon in a zero-height box, centred on the title, so the row is exactly the title's height like every other card */}
+                            <div className="flex items-center gap-2">
+                                <div className="flex h-0 items-center">
                                 <Heart
                                     className={`h-5 w-5 text-red-600 transition-transform duration-200 dark:text-red-400 ${connected && isBeating ? "scale-125" : "scale-100"}`}
                                     fill={connected && isBeating ? "currentColor" : "none"}
                                     strokeWidth={1.75}
                                 />
-                                Heart
-                            </h2>
-                            <StateIndicator state={displayState} />
+                                </div>
+                                <h2 className="title-trim font-display text-xl font-medium leading-none">Heart</h2>
+                            </div>
+                            {/* Zero-height wrapper: the chip is centred on the title line without making the row taller */}
+                            <div className="flex h-0 items-center">
+                                <StateIndicator state={displayState} />
+                            </div>
                         </div>
 
                         {/* Readouts: BPM, HRV and the HRV trend. Same tile: label on top, 0.75rem padding all round. */}
