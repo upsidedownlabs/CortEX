@@ -20,7 +20,7 @@ export const DurationSelector: React.FC<DurationSelectorProps> = ({
     <div
       role="group"
       aria-label="Session length in minutes"
-      className={`flex w-full flex-none rounded-full hairline border-edge-strong bg-chip p-[0.1875rem] ${disabled ? 'opacity-50' : ''}`}
+      className={`flex w-full flex-none rounded-full hairline border-edge-strong bg-chip p-optical ${disabled ? 'opacity-50' : ''}`}
     >
       {DURATIONS.map((duration) => {
         const selected = selectedDuration === duration;
@@ -31,7 +31,7 @@ export const DurationSelector: React.FC<DurationSelectorProps> = ({
             onClick={() => onDurationChange(duration)}
             disabled={disabled}
             aria-pressed={selected}
-            className={`min-h-[2.125rem] min-w-0 flex-1 rounded-full px-1 text-sm font-semibold transition-colors
+            className={`min-h-control min-w-0 flex-1 rounded-full px-1 text-sm font-semibold transition-colors
               ${selected ? 'bg-btn text-btn-fg shadow-sm' : 'text-ink enabled:hover:bg-panel'}
               ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}
           >

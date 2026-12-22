@@ -32,9 +32,9 @@ export function StateIndicator({ state }: { state: State }) {
   const Icon = icons[state];
 
   return (
-    <div className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-chip px-3 py-0.5 ${colors[state]}`}>
+    <div className={`inline-flex items-center gap-1.5 whitespace-nowrap h-title rounded-full bg-chip px-3 ${colors[state]}`}>
       <Icon className="h-4 w-4 flex-none" strokeWidth={2} aria-hidden="true" />
-      <span className="text-[0.8125rem] font-bold capitalize">{displayText}</span>
+      <span className="text-label font-bold capitalize">{displayText}</span>
     </div>
   );
 }

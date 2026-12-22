@@ -133,12 +133,43 @@ body {
   /* Spacing scale: the only spacing values the layout uses (classes: gap-inner, p-card, px-page ...).
      tight  - between a title and its label, between icons
      inner  - between items inside a card, around tile content
-     card   - card padding, gap between cards, space above and below the card area
-     page   - left and right page margin */
+     card   - card padding, gap between the blocks inside a card (header / body / footer)
+     page   - the one gutter around the cards: between cards, cards to the screen edges,
+              header buttons to the window top and to the cards, cards to the footer */
   --spacing-tight: 0.375rem;
   --spacing-inner: 0.75rem;
   --spacing-card: 1.25rem;
-  --spacing-page: 1.75rem;
+  --spacing-page: 0.75rem;
+
+  /* Sizes of recurring elements (classes: h-plot, min-h-button, text-label, rounded-card ...).
+     Every size in the UI comes from here or from the spacing scale above, never typed in a component. */
+  --spacing-hair: 0.0625rem;      /* thin divider */
+  --spacing-optical: 0.1875rem;   /* small optical nudge: selector inset, clock centring, plot axis inset */
+  --spacing-bleed: 0.625rem;      /* ghost buttons pull in by this so their icon lines up with the page margin */
+  --spacing-title: 1.25rem;       /* card title line, status chip height */
+  --spacing-control: 2.125rem;    /* small button, selector segment */
+  --spacing-field: 2.25rem;       /* dialog button */
+  --spacing-button: 2.5rem;       /* main buttons: Connect, Begin session, header icons */
+  --spacing-clock: calc(var(--text-clock) * 0.75); /* height of the clock digits (Poppins figures are 0.75em tall) */
+  --spacing-header-button: 9.75rem;
+  --spacing-plot: calc(14.25rem + (100dvh - var(--ref-h))); /* plot strip: takes all extra window height, so every other element keeps the same size on any screen */
+  --spacing-plot-portrait: 8rem;
+  --spacing-dialog-narrow: 44rem;
+  --spacing-dialog-w: 80rem;
+  --spacing-dialog-h: 52rem;
+  --spacing-dialog-w-portrait: 46rem;
+  --spacing-dialog-h-portrait: 74rem;
+
+  --radius-card: 1.75rem;
+
+  /* Type scale */
+  --text-axis: 0.6875rem;     /* plot axis numbers */
+  --text-label: 0.8125rem;    /* small labels, captions, plot names */
+  --text-body: 0.9375rem;     /* body text, button labels */
+  --text-header: 1.0625rem;   /* header buttons */
+  --text-wordmark: 1.625rem;
+  --text-stat: 2.25rem;       /* heart rate / HRV numbers */
+  --text-clock: 3.4rem;       /* session clock */
 
   --shadow-xs: 0 0.0625rem 0.125rem 0 rgb(0 0 0 / 0.05);
   --shadow-sm: 0 0.0625rem 0.1875rem 0 rgb(0 0 0 / 0.1), 0 0.0625rem 0.125rem -0.0625rem rgb(0 0 0 / 0.1);
@@ -151,27 +182,27 @@ body {
 /* Hairline borders in rem (Tailwind's `border` is a fixed 1px). Browsers always draw at
    least one device pixel, so these stay visible when the UI is scaled down. */
 @utility hairline {
-  border-width: 0.0625rem;
+  border-width: var(--spacing-hair);
 }
 @utility hairline-t {
-  border-top-width: 0.0625rem;
+  border-top-width: var(--spacing-hair);
 }
 @utility hairline-b {
-  border-bottom-width: 0.0625rem;
+  border-bottom-width: var(--spacing-hair);
 }
 @utility hairline-l {
-  border-left-width: 0.0625rem;
+  border-left-width: var(--spacing-hair);
 }
 @utility hairline-r {
-  border-right-width: 0.0625rem;
+  border-right-width: var(--spacing-hair);
 }
 @utility hairline-x {
-  border-left-width: 0.0625rem;
-  border-right-width: 0.0625rem;
+  border-left-width: var(--spacing-hair);
+  border-right-width: var(--spacing-hair);
 }
 @utility hairline-y {
-  border-top-width: 0.0625rem;
-  border-bottom-width: 0.0625rem;
+  border-top-width: var(--spacing-hair);
+  border-bottom-width: var(--spacing-hair);
 }
 
 /* Tailwind's preflight already resets margin/padding. The old unlayered

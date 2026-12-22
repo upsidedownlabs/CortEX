@@ -26,8 +26,8 @@ const HRVPlotCanvas = forwardRef<HRVPlotCanvasHandle, Props>(
         const canvasRef = useRef<HTMLCanvasElement>(null);
         const plotRef = useRef<WebglPlot | null>(null);
         const lineRef = useRef<WebglLine | null>(null);
-        // Two copies of the trace, drawn a fraction of a pixel above and below it, make the 1px
-        // WebGL line read as a thicker stroke. They only mirror the main line's values.
+        // Two copies of the trace, drawn half a hairline (--spacing-hair, in rem) above and below it,
+        // make the thin WebGL line read as a thicker stroke. They only mirror the main line's values.
         const edgeLinesRef = useRef<{ line: WebglLine; sign: number }[]>([]);
         const sweepRef = useRef(0);
 
@@ -51,7 +51,13 @@ const HRVPlotCanvas = forwardRef<HRVPlotCanvasHandle, Props>(
                 const idx = sweepRef.current;
                 line.setY(idx, a);
                 const canvasEl = canvasRef.current;
-                const stroke = canvasEl && canvasEl.height > 0 ? (0.75 * (window.devicePixelRatio || 1) * 2) / canvasEl.height : 0;
+                // Offset = half a hairline, converted from rem to canvas pixels, then to clip space (2 units tall).
+                const rootStyle = getComputedStyle(document.documentElement);
+                const remPx = parseFloat(rootStyle.fontSize) || 16;
+                const hairRem = parseFloat(rootStyle.getPropertyValue('--spacing-hair')) || 0.0625;
+                const stroke = canvasEl && canvasEl.height > 0
+                    ? ((hairRem * remPx / 2) * (window.devicePixelRatio || 1) * 2) / canvasEl.height
+                    : 0;
                 edgeLinesRef.current.forEach(({ line: edge, sign }) => edge.setY(idx, a + sign * stroke));
                 sweepRef.current = (idx + 1) % line.numPoints;
                 plotRef.current?.update();
@@ -103,7 +109,7 @@ const HRVPlotCanvas = forwardRef<HRVPlotCanvasHandle, Props>(
 
                 const gridLineX = document.createElement("div");
                 gridLineX.className = "absolute bg-[rgb(128,128,128)]";
-                gridLineX.style.width = "0.0625rem";
+                gridLineX.style.width = "var(--spacing-hair)";
                 gridLineX.style.height = "100%";
                 gridLineX.style.left = `${((originalPositionIndex / numGridLines) * 100).toFixed(3)}%`;
                 gridLineX.style.opacity = isMajorLine
@@ -136,7 +142,7 @@ const HRVPlotCanvas = forwardRef<HRVPlotCanvasHandle, Props>(
 
                 const gridLineY = document.createElement("div");
                 gridLineY.className = "absolute bg-[rgb(128,128,128)]";
-                gridLineY.style.height = "0.0625rem";
+                gridLineY.style.height = "var(--spacing-hair)";
                 gridLineY.style.width = "100%";
                 gridLineY.style.top = `${((originalPositionIndex / horizontalline) * 100).toFixed(3)}%`;
 
@@ -149,8 +155,8 @@ const HRVPlotCanvas = forwardRef<HRVPlotCanvasHandle, Props>(
                     const labelValue = Math.round(maxValue - (originalPositionIndex / horizontalline) * maxValue);
                     if (labelValue % 400 === 0 || labelValue === 0 || labelValue === maxValue) {
                         const label = document.createElement("div");
-                        label.className = "absolute text-[0.6875rem] font-semibold leading-none pointer-events-none";
-                        label.style.right = "0.1875rem"; // on the right edge, clear of the heading on the top left
+                        label.className = "absolute text-axis font-semibold leading-none pointer-events-none";
+                        label.style.right = "var(--spacing-optical)"; // on the right edge, clear of the heading on the top left
                         label.style.top = `${((originalPositionIndex / horizontalline) * 100).toFixed(3)}%`;
                         label.style.transform = "translateY(-50%)";
                         label.style.color = darkMode ? "rgba(255,255,255,0.9)" : "rgba(0,0,0,0.85)";

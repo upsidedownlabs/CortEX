@@ -75,7 +75,7 @@ export default function Contributors({ darkMode }: ContributorsProps) {
         </Tooltip>
       </TooltipProvider>
 
-      <DialogContent className="w-[44rem] max-w-[94vw] hairline border-edge bg-panel text-ink">
+      <DialogContent className="w-dialog-narrow max-w-full hairline border-edge bg-panel text-ink">
         <DialogTitle className="text-2xl font-semibold">
           <div className="flex items-center space-x-4 gap-2">
             <h1 className="font-display text-2xl tracking-tight">
@@ -95,7 +95,7 @@ export default function Contributors({ darkMode }: ContributorsProps) {
               <div className="mb-inner flex items-center gap-2 text-sm text-ink-muted">
                 Listed alphabetically
               </div>
-              <div className="h-[0.0625rem] w-full bg-edge" />
+              <div className="h-hair w-full bg-edge" />
             </div>
           </CardHeader>
 

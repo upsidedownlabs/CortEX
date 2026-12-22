@@ -95,7 +95,7 @@ export function SessionResultsModal({
                 aria-modal="true"
                 aria-label="Session results"
                 onClick={(e) => e.stopPropagation()}
-                className="flex flex-col gap-3 overflow-hidden rounded-3xl hairline border-edge bg-panel p-5 text-ink shadow-2xl landscape:h-[52rem] landscape:w-[80rem] portrait:h-[74rem] portrait:w-[46rem]"
+                className="flex flex-col gap-3 overflow-hidden rounded-3xl hairline border-edge bg-panel p-5 text-ink shadow-2xl landscape:h-dialog-h landscape:w-dialog-w portrait:h-dialog-h-portrait portrait:w-dialog-w-portrait"
             >
                 {/* Header */}
                 <div className="flex flex-none items-center justify-between gap-4">
@@ -105,7 +105,7 @@ export function SessionResultsModal({
                     <button
                         type="button"
                         onClick={onClose}
-                        className="min-h-[2.25rem] cursor-pointer rounded-lg hairline border-edge-strong bg-panel px-4 text-sm font-semibold hover:bg-chip"
+                        className="min-h-field cursor-pointer rounded-lg hairline border-edge-strong bg-panel px-4 text-sm font-semibold hover:bg-chip"
                     >
                         Close
                     </button>

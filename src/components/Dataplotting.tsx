@@ -32,10 +32,10 @@ const CHANNEL_COLORS: Record<string, string> = {
     ch2: "#E0565C", // ECG channel
 };
 
-const CARD = "rounded-[1.75rem] hairline border-edge bg-panel shadow-card";
+const CARD = "rounded-card hairline border-edge bg-panel shadow-card";
 // Live-trace strip at the bottom of the heart and both EEG cards: one shared size, so the three
 // plots have identical height and sit on the same baseline across the row.
-const PLOT_STRIP = "relative h-[calc(10.5rem_+_(100dvh_-_var(--ref-h))_*_0.6)] portrait:h-[8rem] flex-none overflow-hidden rounded-2xl bg-chip";
+const PLOT_STRIP = "relative h-plot portrait:h-plot-portrait flex-none overflow-hidden rounded-2xl bg-chip";
 
 type RadarPoint = { subject: string; value: number };
 
@@ -666,7 +666,7 @@ export default function SignalVisualizer() {
                     </button>
                 </div>
 
-                <h1 className="font-display text-[1.625rem] font-semibold tracking-tight">
+                <h1 className="font-display text-wordmark font-semibold tracking-tight">
                     Cort<span className="text-brand-ink">EX</span>
                 </h1>
 
@@ -756,7 +756,7 @@ export default function SignalVisualizer() {
                         {/* Readouts: BPM, HRV and the HRV trend. Same tile: label on top, 0.75rem padding all round. */}
                         <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.45fr)] grid-rows-[minmax(0,1fr)] gap-inner">
                             <div className="flex min-w-0 flex-col overflow-hidden rounded-2xl bg-chip p-inner">
-                                <div className="text-[0.8125rem] font-semibold tracking-wider text-ink-muted">HEART RATE</div>
+                                <div className="text-label font-semibold tracking-wider text-ink-muted">HEART RATE</div>
                                 <div className="mt-auto flex flex-col gap-tight">
                                     <div className="flex items-baseline gap-1.5">
                                         <span ref={currentRef} className="font-display text-[2.25rem] font-medium leading-none tracking-tight">--</span>
@@ -765,11 +765,11 @@ export default function SignalVisualizer() {
                                     <div className="whitespace-nowrap text-[0.8125rem] font-semibold">
                                         <span ref={lowRef}>--</span> · <span ref={avgRef} className="text-brand-ink">--</span> · <span ref={highRef}>--</span>
                                     </div>
-                                    <div className="-mt-tight whitespace-nowrap text-[0.8125rem] leading-tight text-ink-muted">low · avg · high</div>
+                                    <div className="-mt-tight whitespace-nowrap text-label leading-tight text-ink-muted">low · avg · high</div>
                                 </div>
                             </div>
                             <div className="flex min-w-0 flex-col overflow-hidden rounded-2xl bg-chip p-inner" title="HRV: current (ms), then low · avg · high">
-                                <div className="text-[0.8125rem] font-semibold tracking-wider text-ink-muted">HRV</div>
+                                <div className="text-label font-semibold tracking-wider text-ink-muted">HRV</div>
                                 <div className="mt-auto flex flex-col gap-tight">
                                     <div className="flex items-baseline gap-1.5">
                                         <span ref={hrvRef} className="font-display text-[2.25rem] font-medium leading-none tracking-tight">--</span>
@@ -778,7 +778,7 @@ export default function SignalVisualizer() {
                                     <div className="whitespace-nowrap text-[0.8125rem] font-semibold">
                                         <span ref={hrvLowRef}>--</span> · <span ref={hrvAvgRef} className="text-brand-ink">--</span> · <span ref={hrvHighRef}>--</span>
                                     </div>
-                                    <div className="-mt-tight whitespace-nowrap text-[0.8125rem] leading-tight text-ink-muted">low · avg · high</div>
+                                    <div className="-mt-tight whitespace-nowrap text-label leading-tight text-ink-muted">low · avg · high</div>
                                 </div>
                             </div>
                             <div className="relative min-w-0 overflow-hidden rounded-2xl bg-chip">
@@ -791,7 +791,7 @@ export default function SignalVisualizer() {
                                         darkMode={darkMode}
                                     />
                                 </div>
-                                <span className="pointer-events-none absolute left-2.5 top-1.5 text-[0.8125rem] font-semibold tracking-wider text-ink-muted">
+                                <span className="pointer-events-none absolute left-inner top-inner text-label font-semibold tracking-wider text-ink-muted">
                                     HRV
                                 </span>
                             </div>
@@ -807,10 +807,10 @@ export default function SignalVisualizer() {
                                     gridnumber={100}
                                 />
                             </div>
-                            <span className="pointer-events-none absolute left-2.5 top-1.5 text-[0.8125rem] font-semibold tracking-wider text-ink-muted">
+                            <span className="pointer-events-none absolute left-inner top-inner text-label font-semibold tracking-wider text-ink-muted">
                                 ECG
                             </span>
-                            <span className="pointer-events-none absolute right-2.5 top-1.5 flex items-center gap-1.5 text-[0.8125rem] font-semibold tracking-wider text-ink-muted">
+                            <span className="pointer-events-none absolute right-inner top-inner flex items-center gap-1.5 text-label font-semibold tracking-wider text-ink-muted">
                                 <span className="h-1.5 w-1.5 rounded-full" style={{ background: CHANNEL_COLORS.ch2 }} />
                                 CH2
                             </span>
@@ -829,11 +829,11 @@ export default function SignalVisualizer() {
             </main>
 
             {/* Footer: daily wisdom on the left, links on the right */}
-            <footer className="flex flex-none items-center justify-between gap-card hairline-t border-edge px-page py-inner text-[0.8125rem] text-ink-muted">
+            <footer className="flex flex-none items-center justify-between gap-card hairline-t border-edge px-page py-inner text-label text-ink-muted">
                 <div className="min-w-0 flex-1">
                     <QuoteCard refreshInterval={9000} />
                 </div>
-                <nav className="flex items-center gap-[1.125rem] whitespace-nowrap">
+                <nav className="flex items-center gap-card whitespace-nowrap">
                     <span>
                         CortEX | &copy; {new Date().getFullYear()}{" "}
                         <Link className="underline-offset-4 hover:underline" href="https://upsidedownlabs.tech/" target="_blank" rel="noopener noreferrer">
