@@ -476,7 +476,7 @@ export default function SignalVisualizer() {
     // are scaled from the live root font size to stay in proportion with the rest of the UI.
     const rem = useRootRem();
     const gridLines = darkMode ? "#334155" : "#CBD5E1";
-    const axisColor = darkMode ? "#94A3B8" : "#64748B";
+    const axisColor = darkMode ? "#A8B5C9" : "#475569";
 
     const toggleTheme = () => {
         const next = !darkMode;
@@ -687,7 +687,6 @@ export default function SignalVisualizer() {
                                 <div className="whitespace-nowrap text-xs font-semibold">
                                     <span ref={hrvLowRef}>--</span> · <span ref={hrvAvgRef} className="text-brand-ink">--</span> · <span ref={hrvHighRef}>--</span>
                                 </div>
-                                <div className="text-[0.6875rem] text-ink-muted">low · avg · high</div>
                             </div>
                             <div className="relative min-w-0 overflow-hidden rounded-2xl bg-chip">
                                 <div className="absolute inset-0 top-[1.5rem]">
