@@ -610,7 +610,7 @@ export default function SignalVisualizer() {
         canvasRef: React.Ref<WebglPlotCanvasHandle>;
         channel: number;
     }) => (
-        <section className={`${CARD} flex min-h-0 min-w-0 flex-col gap-inner p-card`} aria-label={opts.title}>
+        <section className={`${CARD} flex min-h-0 min-w-0 flex-col gap-card p-card`} aria-label={opts.title}>
             <div className="flex flex-none items-start justify-between gap-inner">
                 <div>
                     <h2 className="font-display text-xl font-medium leading-tight tracking-tight">{opts.title}</h2>
@@ -620,26 +620,29 @@ export default function SignalVisualizer() {
             <div className="relative min-h-0 flex-1">
                 <div className="absolute inset-0">{renderRadar(opts.data, opts.color, opts.code)}</div>
             </div>
-            <div className="flex flex-none items-baseline gap-1.5 text-[0.9375rem] text-ink-muted">
-                <span>Dominant</span>
-                <span className="font-semibold text-ink">{dominantBand(opts.data)}</span>
-            </div>
-            <div className={PLOT_STRIP}>
-                <div className="absolute inset-0">
-                    <WebglPlotCanvas
-                        ref={opts.canvasRef}
-                        channels={[opts.channel]}
-                        colors={{ [opts.channel]: opts.color }}
-                        gridnumber={50}
-                    />
+            {/* Footer block: caption and plot stay together, 0.75rem apart */}
+            <div className="flex flex-none flex-col gap-inner">
+                <div className="flex flex-none items-baseline gap-1.5 text-body text-ink-muted">
+                    <span>Dominant</span>
+                    <span className="font-semibold text-ink">{dominantBand(opts.data)}</span>
                 </div>
-                <span className="pointer-events-none absolute left-2.5 top-1.5 text-[0.8125rem] font-semibold tracking-wider text-ink-muted">
-                    EEG
-                </span>
-                <span className="pointer-events-none absolute right-2.5 top-1.5 flex items-center gap-1.5 text-[0.8125rem] font-semibold tracking-wider text-ink-muted">
-                    <span className="h-1.5 w-1.5 rounded-full" style={{ background: opts.color }} />
-                    {opts.code}
-                </span>
+                <div className={PLOT_STRIP}>
+                    <div className="absolute inset-0">
+                        <WebglPlotCanvas
+                            ref={opts.canvasRef}
+                            channels={[opts.channel]}
+                            colors={{ [opts.channel]: opts.color }}
+                            gridnumber={50}
+                        />
+                    </div>
+                    <span className="pointer-events-none absolute left-inner top-inner text-label font-semibold tracking-wider text-ink-muted">
+                        EEG
+                    </span>
+                    <span className="pointer-events-none absolute right-inner top-inner flex items-center gap-1.5 text-label font-semibold tracking-wider text-ink-muted">
+                        <span className="h-1.5 w-1.5 rounded-full" style={{ background: opts.color }} />
+                        {opts.code}
+                    </span>
+                </div>
             </div>
         </section>
     );
@@ -650,7 +653,7 @@ export default function SignalVisualizer() {
         // same at every screen size, resolution and zoom level.
         <div className="flex h-dvh w-full flex-col overflow-hidden bg-app text-sm text-ink">
             {/* Header: connection on the left, wordmark centred, theme + info on the right */}
-            <header className="grid flex-none grid-cols-[1fr_auto_1fr] items-center gap-inner px-page pb-card pt-inner">
+            <header className="grid flex-none grid-cols-[1fr_auto_1fr] items-center gap-inner px-page py-page">
                 <div className="flex items-center gap-tight">
                     <button
                         type="button"
@@ -683,7 +686,7 @@ export default function SignalVisualizer() {
                 </div>
             </header>
 
-            <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1.28fr)_minmax(0,1fr)] gap-card px-page pb-card portrait:grid-cols-2 portrait:grid-rows-[minmax(0,1.45fr)_minmax(0,1fr)]">
+            <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] gap-page px-page pb-page portrait:grid-cols-2 portrait:grid-rows-[minmax(0,1.45fr)_minmax(0,1fr)]">
                 {renderHemisphere({
                     title: "Left hemisphere",
                     code: "CH0",
@@ -694,7 +697,7 @@ export default function SignalVisualizer() {
                 })}
 
                 {/* Centre: meditation session on top, heart below */}
-                <div className="flex min-h-0 min-w-0 flex-col gap-card portrait:order-first portrait:col-span-2">
+                <div className="flex min-h-0 min-w-0 flex-col gap-page portrait:order-first portrait:col-span-2">
                     <section
                         className={`${CARD} flex flex-none flex-col p-card`}
                         style={{ background: "var(--hero)" }}
@@ -738,7 +741,7 @@ export default function SignalVisualizer() {
                     </section>
 
                     <section
-                        className={`${CARD} flex min-h-0 flex-1 flex-col gap-inner overflow-hidden p-card`}
+                        className={`${CARD} flex min-h-0 flex-1 flex-col gap-card overflow-hidden p-card`}
                         aria-label="Heart"
                     >
                         <div className="flex flex-none items-center justify-between gap-inner">
