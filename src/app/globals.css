@@ -99,6 +99,7 @@ body {
   --color-btn: var(--btn);
   --color-btn-fg: var(--btn-fg);
   --color-chip: var(--chip);
+  --color-track: var(--track);
   --color-ok: var(--ok);
   --shadow-card: var(--card-shadow);
 
