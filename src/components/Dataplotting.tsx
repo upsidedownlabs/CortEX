@@ -756,7 +756,7 @@ export default function SignalVisualizer() {
                         {/* Readouts: BPM, HRV and the HRV trend. Same tile: label on top, 0.75rem padding all round. */}
                         <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.45fr)] grid-rows-[minmax(0,1fr)] gap-inner">
                             <div className="flex min-w-0 flex-col overflow-hidden rounded-2xl bg-chip p-inner">
-                                <div className="text-[0.8125rem] font-bold tracking-wider text-ink-muted">HEART RATE</div>
+                                <div className="text-[0.8125rem] font-semibold tracking-wider text-ink-muted">HEART RATE</div>
                                 <div className="mt-auto flex flex-col gap-tight">
                                     <div className="flex items-baseline gap-1.5">
                                         <span ref={currentRef} className="font-display text-[2.25rem] font-medium leading-none tracking-tight">--</span>
@@ -769,7 +769,7 @@ export default function SignalVisualizer() {
                                 </div>
                             </div>
                             <div className="flex min-w-0 flex-col overflow-hidden rounded-2xl bg-chip p-inner" title="HRV: current (ms), then low · avg · high">
-                                <div className="text-[0.8125rem] font-bold tracking-wider text-ink-muted">HRV</div>
+                                <div className="text-[0.8125rem] font-semibold tracking-wider text-ink-muted">HRV</div>
                                 <div className="mt-auto flex flex-col gap-tight">
                                     <div className="flex items-baseline gap-1.5">
                                         <span ref={hrvRef} className="font-display text-[2.25rem] font-medium leading-none tracking-tight">--</span>
@@ -791,8 +791,8 @@ export default function SignalVisualizer() {
                                         darkMode={darkMode}
                                     />
                                 </div>
-                                <span className="pointer-events-none absolute left-2.5 top-1.5 text-[0.8125rem] font-bold tracking-wider text-ink-muted">
-                                    HRV TREND
+                                <span className="pointer-events-none absolute left-2.5 top-1.5 text-[0.8125rem] font-semibold tracking-wider text-ink-muted">
+                                    HRV
                                 </span>
                             </div>
                         </div>
