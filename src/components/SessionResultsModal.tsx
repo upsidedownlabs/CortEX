@@ -2,6 +2,7 @@
 "use client";
 
 import React from "react";
+import { Activity, BedDouble, Brain, Circle, Flower2, Leaf, Moon, Star, Target, TriangleAlert } from "lucide-react";
 import MeditationWaveform from "./MeditationWaveform";
 
 type SessionData = {
@@ -41,10 +42,15 @@ export function SessionResultsModal({
     const goodPct = Number(results.goodMeditationPct);
 
     const headline =
-        results.mostFrequent === "alpha" ? "🧘 Deep Relaxation" :
-            results.mostFrequent === "theta" ? "🛌 Profound Meditation" :
-                results.mostFrequent === "beta" ? "🎯 Active Focus" :
-                    results.mostFrequent === "delta" ? "💤 Restful State" : "⚪ Balanced State";
+        results.mostFrequent === "alpha" ? { Icon: Flower2, text: "Deep Relaxation" } :
+            results.mostFrequent === "theta" ? { Icon: BedDouble, text: "Profound Meditation" } :
+                results.mostFrequent === "beta" ? { Icon: Target, text: "Active Focus" } :
+                    results.mostFrequent === "delta" ? { Icon: Moon, text: "Restful State" } : { Icon: Circle, text: "Balanced State" };
+    const HeadlineIcon = headline.Icon;
+    const verdict =
+        goodPct >= 75 ? { Icon: Star, text: "Excellent Session!" } :
+            goodPct >= 50 ? { Icon: Leaf, text: "Great Progress!" } : { Icon: TriangleAlert, text: "Keep Practicing!" };
+    const VerdictIcon = verdict.Icon;
 
     const alphaPct = results.statePercentages.Relaxed;
     const thetaPct = results.statePercentages["Meditation"];
@@ -73,7 +79,7 @@ export function SessionResultsModal({
             : 0;
 
     const tile = "rounded-xl hairline border-edge bg-chip px-2 py-2 text-center";
-    const tileLabel = "text-[0.625rem] font-semibold uppercase tracking-wider text-ink-muted";
+    const tileLabel = "text-xs font-semibold uppercase tracking-wider text-ink-muted";
 
     return (
         <div
@@ -108,7 +114,7 @@ export function SessionResultsModal({
                             <MeditationWaveform data={data} sessionDuration={sessionMinutes} darkMode={darkMode} />
                         </div>
                         <div className="flex-none">
-                            <h3 className="mb-2 text-sm font-bold text-brand-ink">🧘 Brainwave Analysis</h3>
+                            <h3 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-brand-ink"><Brain className="h-4 w-4" strokeWidth={2} aria-hidden="true" />Brainwave Analysis</h3>
                             <div className="grid grid-cols-2 gap-2">
                                 {Object.entries(results.statePercentages).map(([state, pct]) => (
                                     <div
@@ -126,7 +132,7 @@ export function SessionResultsModal({
                     {/* Right: summary */}
                     <div className="flex min-h-0 min-w-0 flex-col gap-2.5">
                         <div className="flex-none rounded-xl hairline border-edge bg-chip px-3 py-2.5 text-center">
-                            <div className="text-base font-bold">{headline}</div>
+                            <div className="flex items-center justify-center gap-2 text-base font-bold"><HeadlineIcon className="h-5 w-5" strokeWidth={2} aria-hidden="true" />{headline.text}</div>
                             <div className="text-xs text-ink-muted">Primary mental state during session</div>
                         </div>
 
@@ -163,12 +169,9 @@ export function SessionResultsModal({
                         </div>
 
                         <div className="flex-none rounded-xl hairline border-edge bg-chip px-3 py-2.5 text-center">
-                            <div className="text-sm font-bold">
-                                {goodPct >= 75
-                                    ? "🌟 Excellent Session!"
-                                    : goodPct >= 50
-                                        ? "🌿 Great Progress!"
-                                        : "⚠️ Keep Practicing!"}
+                            <div className="flex items-center justify-center gap-1.5 text-sm font-bold">
+                                <VerdictIcon className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                                {verdict.text}
                             </div>
                             <div className="text-xs text-ink-muted">
                                 {goodPct >= 75
@@ -180,7 +183,7 @@ export function SessionResultsModal({
                         </div>
 
                         <div className="min-h-0 flex-1 overflow-hidden rounded-xl hairline border-edge bg-chip px-3 py-2.5">
-                            <h3 className="mb-1.5 text-sm font-bold">📊 Session Insights</h3>
+                            <h3 className="mb-1.5 flex items-center gap-1.5 text-sm font-bold"><Activity className="h-4 w-4" strokeWidth={2} aria-hidden="true" />Session Insights</h3>
                             <div className="space-y-1.5 text-xs leading-relaxed text-ink-muted">
                                 <p>
                                     <strong className="text-ink">State Analysis:</strong> You maintained {dominantText} for {results.duration},
