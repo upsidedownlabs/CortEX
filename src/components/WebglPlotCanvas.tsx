@@ -180,6 +180,9 @@ type Props = {
         const dpr = window.devicePixelRatio || 1
         canvas.width = width * dpr
         canvas.height = height * dpr
+        // Keep the WebGL drawing area the same size as the canvas, so the trace always runs
+        // from the left edge to the right edge, even when the box changes size after start-up.
+        wglpRef.current?.viewport(0, 0, canvas.width, canvas.height)
         wglpRef.current?.update()
       }
 
