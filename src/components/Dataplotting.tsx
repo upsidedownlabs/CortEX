@@ -545,10 +545,10 @@ export default function SignalVisualizer() {
                         gridnumber={50}
                     />
                 </div>
-                <span className="pointer-events-none absolute left-2.5 top-1.5 text-[0.6875rem] font-semibold tracking-wider text-ink-muted">
+                <span className="pointer-events-none absolute left-2.5 top-1.5 text-[0.8125rem] font-semibold tracking-wider text-ink-muted">
                     EEG
                 </span>
-                <span className="pointer-events-none absolute right-2.5 top-1.5 flex items-center gap-1.5 text-[0.6875rem] font-semibold tracking-wider text-ink-muted">
+                <span className="pointer-events-none absolute right-2.5 top-1.5 flex items-center gap-1.5 text-[0.8125rem] font-semibold tracking-wider text-ink-muted">
                     <span className="h-1.5 w-1.5 rounded-full" style={{ background: opts.color }} />
                     {opts.code}
                 </span>
@@ -711,10 +711,10 @@ export default function SignalVisualizer() {
                                     gridnumber={100}
                                 />
                             </div>
-                            <span className="pointer-events-none absolute left-2.5 top-1.5 text-[0.6875rem] font-semibold tracking-wider text-ink-muted">
+                            <span className="pointer-events-none absolute left-2.5 top-1.5 text-[0.8125rem] font-semibold tracking-wider text-ink-muted">
                                 ECG
                             </span>
-                            <span className="pointer-events-none absolute right-2.5 top-1.5 flex items-center gap-1.5 text-[0.6875rem] font-semibold tracking-wider text-ink-muted">
+                            <span className="pointer-events-none absolute right-2.5 top-1.5 flex items-center gap-1.5 text-[0.8125rem] font-semibold tracking-wider text-ink-muted">
                                 <span className="h-1.5 w-1.5 rounded-full" style={{ background: CHANNEL_COLORS.ch2 }} />
                                 CH2
                             </span>
