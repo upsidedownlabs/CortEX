@@ -753,39 +753,47 @@ export default function SignalVisualizer() {
                             <StateIndicator state={displayState} />
                         </div>
 
-                        {/* Readouts: BPM, HRV and the HRV trend */}
-                        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.15fr)] gap-2">
-                            <div className="flex min-w-0 flex-col justify-center gap-1 rounded-2xl bg-chip px-3">
-                                <div className="text-[0.6875rem] font-bold tracking-wider text-ink-muted">HEART RATE</div>
-                                <div className="flex items-baseline gap-1.5">
-                                    <span ref={currentRef} className="font-display text-[2.5rem] font-medium leading-none tracking-tight">--</span>
-                                    <span className="text-sm text-ink-muted">BPM</span>
+                        {/* Readouts: BPM, HRV and the HRV trend. Same tile: label on top, 0.75rem padding all round. */}
+                        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.45fr)] grid-rows-[minmax(0,1fr)] gap-inner">
+                            <div className="flex min-w-0 flex-col overflow-hidden rounded-2xl bg-chip p-inner">
+                                <div className="text-[0.8125rem] font-bold tracking-wider text-ink-muted">HEART RATE</div>
+                                <div className="mt-auto flex flex-col gap-tight">
+                                    <div className="flex items-baseline gap-1.5">
+                                        <span ref={currentRef} className="font-display text-[2.25rem] font-medium leading-none tracking-tight">--</span>
+                                        <span className="text-sm text-ink-muted">BPM</span>
+                                    </div>
+                                    <div className="whitespace-nowrap text-[0.8125rem] font-semibold">
+                                        <span ref={lowRef}>--</span> · <span ref={avgRef} className="text-brand-ink">--</span> · <span ref={highRef}>--</span>
+                                    </div>
+                                    <div className="-mt-tight whitespace-nowrap text-[0.8125rem] leading-tight text-ink-muted">low · avg · high</div>
                                 </div>
-                                <div className="whitespace-nowrap text-xs font-semibold">
-                                    <span ref={lowRef}>--</span> · <span ref={avgRef} className="text-brand-ink">--</span> · <span ref={highRef}>--</span>
-                                </div>
-                                <div className="text-[0.6875rem] text-ink-muted">low · avg · high</div>
                             </div>
-                            <div className="flex min-w-0 flex-col justify-center gap-1 rounded-2xl bg-chip px-3" title="HRV: current (ms), then low · avg · high">
-                                <div className="text-[0.6875rem] font-bold tracking-wider text-ink-muted">HRV</div>
-                                <div className="flex items-baseline gap-1.5">
-                                    <span ref={hrvRef} className="font-display text-[2.5rem] font-medium leading-none tracking-tight">--</span>
-                                    <span className="text-sm text-ink-muted">ms</span>
-                                </div>
-                                <div className="whitespace-nowrap text-xs font-semibold">
-                                    <span ref={hrvLowRef}>--</span> · <span ref={hrvAvgRef} className="text-brand-ink">--</span> · <span ref={hrvHighRef}>--</span>
+                            <div className="flex min-w-0 flex-col overflow-hidden rounded-2xl bg-chip p-inner" title="HRV: current (ms), then low · avg · high">
+                                <div className="text-[0.8125rem] font-bold tracking-wider text-ink-muted">HRV</div>
+                                <div className="mt-auto flex flex-col gap-tight">
+                                    <div className="flex items-baseline gap-1.5">
+                                        <span ref={hrvRef} className="font-display text-[2.25rem] font-medium leading-none tracking-tight">--</span>
+                                        <span className="text-sm text-ink-muted">ms</span>
+                                    </div>
+                                    <div className="whitespace-nowrap text-[0.8125rem] font-semibold">
+                                        <span ref={hrvLowRef}>--</span> · <span ref={hrvAvgRef} className="text-brand-ink">--</span> · <span ref={hrvHighRef}>--</span>
+                                    </div>
+                                    <div className="-mt-tight whitespace-nowrap text-[0.8125rem] leading-tight text-ink-muted">low · avg · high</div>
                                 </div>
                             </div>
                             <div className="relative min-w-0 overflow-hidden rounded-2xl bg-chip">
-                                <div className="absolute inset-0 top-[1.5rem]">
+                                {/* Like the ECG and EEG strips: the plot fills the whole tile, label on top left */}
+                                <div className="absolute inset-0">
                                     <HRVPlotCanvas
                                         ref={hrvplotRef}
                                         numPoints={2000}
-                                        color="#4C9A6C"
+                                        color="#1E9B52"
                                         darkMode={darkMode}
                                     />
                                 </div>
-                                <span className="pointer-events-none absolute left-3 top-2 text-[0.6875rem] font-bold tracking-wider text-ink-muted">HRV TREND</span>
+                                <span className="pointer-events-none absolute left-2.5 top-1.5 text-[0.8125rem] font-bold tracking-wider text-ink-muted">
+                                    HRV TREND
+                                </span>
                             </div>
                         </div>
 

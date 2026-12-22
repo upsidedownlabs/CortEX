@@ -26,6 +26,9 @@ const HRVPlotCanvas = forwardRef<HRVPlotCanvasHandle, Props>(
         const canvasRef = useRef<HTMLCanvasElement>(null);
         const plotRef = useRef<WebglPlot | null>(null);
         const lineRef = useRef<WebglLine | null>(null);
+        // Two copies of the trace, drawn a fraction of a pixel above and below it, make the 1px
+        // WebGL line read as a thicker stroke. They only mirror the main line's values.
+        const edgeLinesRef = useRef<{ line: WebglLine; sign: number }[]>([]);
         const sweepRef = useRef(0);
 
         // convert hex to ColorRGBA
@@ -47,6 +50,9 @@ const HRVPlotCanvas = forwardRef<HRVPlotCanvasHandle, Props>(
                 if (!line) return;
                 const idx = sweepRef.current;
                 line.setY(idx, a);
+                const canvasEl = canvasRef.current;
+                const stroke = canvasEl && canvasEl.height > 0 ? (0.75 * (window.devicePixelRatio || 1) * 2) / canvasEl.height : 0;
+                edgeLinesRef.current.forEach(({ line: edge, sign }) => edge.setY(idx, a + sign * stroke));
                 sweepRef.current = (idx + 1) % line.numPoints;
                 plotRef.current?.update();
             },
@@ -80,7 +86,7 @@ const HRVPlotCanvas = forwardRef<HRVPlotCanvasHandle, Props>(
             const numGridLines = (Math.pow(2, selectedBits) * 4 / distanceminor);
 
             // Vertical lines - modified to show only one minor line between major lines
-            const majorLineStepv = 5; // Original major line spacing
+            const majorLineStepv = 10; // Original major line spacing
             const linesPerMajorSegmentv = 2; // 1 major + 1 minor line per segment
             const totalMajorSegmentsv = Math.ceil(numGridLines / majorLineStepv);
             const totalLinesv = totalMajorSegmentsv * linesPerMajorSegmentv;
@@ -141,13 +147,13 @@ const HRVPlotCanvas = forwardRef<HRVPlotCanvasHandle, Props>(
                 canvasWrapper.appendChild(gridLineY);
                 if (isMajorLine) {
                     const labelValue = Math.round(maxValue - (originalPositionIndex / horizontalline) * maxValue);
-                    if (labelValue % 200 === 0 || labelValue === 0 || labelValue === maxValue) {
+                    if (labelValue % 400 === 0 || labelValue === 0 || labelValue === maxValue) {
                         const label = document.createElement("div");
-                        label.className = "absolute text-[0.65rem] pointer-events-none";
-                        label.style.left = "0.25rem";
+                        label.className = "absolute text-[0.6875rem] font-semibold leading-none pointer-events-none";
+                        label.style.right = "0.1875rem"; // on the right edge, clear of the heading on the top left
                         label.style.top = `${((originalPositionIndex / horizontalline) * 100).toFixed(3)}%`;
                         label.style.transform = "translateY(-50%)";
-                        label.style.color = darkMode ? "rgba(255,255,255,0.7)" : "rgba(0,0,0,0.7)";
+                        label.style.color = darkMode ? "rgba(255,255,255,0.9)" : "rgba(0,0,0,0.85)";
                         label.textContent = labelValue.toString();
                         canvasWrapper.appendChild(label);
                     }
@@ -207,7 +213,15 @@ const HRVPlotCanvas = forwardRef<HRVPlotCanvasHandle, Props>(
             }
 
 
+            const edges = [1, -1].map((sign) => {
+                const edge = new WebglLine(hexToRGBA(color), numPoints);
+                edge.lineSpaceX(-1, 2 / numPoints);
+                for (let i = 0; i < edge.numPoints; i++) edge.setY(i, 0);
+                plot.addLine(edge);
+                return { line: edge, sign };
+            });
             plot.addLine(line);
+            edgeLinesRef.current = edges;
             plotRef.current = plot;
             lineRef.current = line;
             sweepRef.current = 0;
@@ -217,6 +231,7 @@ const HRVPlotCanvas = forwardRef<HRVPlotCanvasHandle, Props>(
             return () => {
                 plotRef.current = null;
                 lineRef.current = null;
+                edgeLinesRef.current = [];
             };
         }, [numPoints, color]);
 
@@ -226,7 +241,7 @@ const HRVPlotCanvas = forwardRef<HRVPlotCanvasHandle, Props>(
 
                 <canvas
                     ref={canvasRef}
-                    style={{ width: '100%', height: '100%' }}
+                    style={{ width: '100%', height: '100%', display: 'block' }}
                 />
             </div>
         );
