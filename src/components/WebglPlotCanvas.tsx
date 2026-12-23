@@ -1,7 +1,8 @@
 // components/WebglPlotCanvas.tsx
 'use client'
 import { useEffect, useRef, useImperativeHandle, forwardRef } from 'react'
-import { WebglPlot, WebglLine, ColorRGBA } from 'webgl-plot'
+import { WebglPlot, WebglLine } from 'webgl-plot'
+import { toColorRGBA, watchTheme } from './themeColor'
 
 
 export type WebglPlotCanvasHandle = {
@@ -21,17 +22,11 @@ export type WebglPlotCanvasHandle = {
 // Width of the gap ahead of the sweep, as a share of the plot width.
 const SWEEP_GAP = 0.01
 
-function hexToColorRGBA(hex: string): ColorRGBA {
-  const r = parseInt(hex.slice(1, 3), 16) / 255
-  const g = parseInt(hex.slice(3, 5), 16) / 255
-  const b = parseInt(hex.slice(5, 7), 16) / 255
-  return new ColorRGBA(r, g, b, 1)
-}
-
 // Define the Props type
 type Props = {
 
   channels: number[]
+  /** Line colour per channel: "#rrggbb" or a theme token such as "var(--sig-ecg)" */
   colors: Record<number, string>
   gridnumber: number
  
@@ -146,7 +141,7 @@ type Props = {
 
       // Create lines for each channel
       channels.forEach((ch: number) => {
-        const line = new WebglLine(hexToColorRGBA(colors[ch]), 2000)
+        const line = new WebglLine(toColorRGBA(colors[ch]), 2000)
         line.lineSpaceX(-1, 2 / 2000)
         
         // Initialize with some default data (sin wave for example)
@@ -174,6 +169,18 @@ type Props = {
                 window.removeEventListener("resize", handleResize);
             };
         }, [createGridLines,initWebglPlot]);
+    // Recolour the lines when the theme switches, so they follow the theme tokens.
+    // The latest colours are kept in a ref: the colors prop is a new object on every render.
+    const colorsRef = useRef(colors)
+    colorsRef.current = colors
+    useEffect(() => watchTheme(() => {
+      Object.entries(linesRef.current).forEach(([ch, line]) => {
+        const c = colorsRef.current[Number(ch)]
+        if (c) line.color = toColorRGBA(c)
+      })
+      wglpRef.current?.update()
+    }), [])
+
     // 1) Initial setup effect
     useEffect(() => {
       initWebglPlot()

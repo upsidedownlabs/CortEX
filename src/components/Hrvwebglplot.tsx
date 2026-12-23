@@ -1,6 +1,7 @@
 'use client';
 import React, { useEffect, useRef, useImperativeHandle, forwardRef, useCallback } from 'react';
-import { WebglPlot, WebglLine, ColorRGBA } from 'webgl-plot';
+import { WebglPlot, WebglLine } from 'webgl-plot';
+import { toColorRGBA, watchTheme } from './themeColor';
 
 export type HRVPlotCanvasHandle = {
     /** Force a redraw of the plot */
@@ -15,14 +16,14 @@ export type HRVPlotCanvasHandle = {
 type Props = {
     /** Number of points to display */
     numPoints?: number;
-    /** Hex color for the line */
+    /** Line colour: "#rrggbb" or a theme token such as "var(--sig-hrv)" */
     color?: string;
     darkMode?: boolean;
 };
 
 
 const HRVPlotCanvas = forwardRef<HRVPlotCanvasHandle, Props>(
-    ({ numPoints = 2000, color = '#d97706', darkMode = false }, ref) => {
+    ({ numPoints = 2000, color = 'var(--sig-hrv)', darkMode = false }, ref) => {
         const canvasRef = useRef<HTMLCanvasElement>(null);
         const plotRef = useRef<WebglPlot | null>(null);
         const lineRef = useRef<WebglLine | null>(null);
@@ -30,14 +31,6 @@ const HRVPlotCanvas = forwardRef<HRVPlotCanvasHandle, Props>(
         // make the thin WebGL line read as a thicker stroke. They only mirror the main line's values.
         const edgeLinesRef = useRef<{ line: WebglLine; sign: number }[]>([]);
         const sweepRef = useRef(0);
-
-        // convert hex to ColorRGBA
-        function hexToRGBA(hex: string): ColorRGBA {
-            const r = parseInt(hex.slice(1, 3), 16) / 255;
-            const g = parseInt(hex.slice(3, 5), 16) / 255;
-            const b = parseInt(hex.slice(5, 7), 16) / 255;
-            return new ColorRGBA(r, g, b, 1);
-        }
 
         // expose imperative methods
         useImperativeHandle(ref, () => ({
@@ -159,7 +152,7 @@ const HRVPlotCanvas = forwardRef<HRVPlotCanvasHandle, Props>(
                         label.style.right = "var(--spacing-optical)"; // on the right edge, clear of the heading on the top left
                         label.style.top = `${((originalPositionIndex / horizontalline) * 100).toFixed(3)}%`;
                         label.style.transform = "translateY(-50%)";
-                        label.style.color = darkMode ? "rgba(255,255,255,0.9)" : "rgba(0,0,0,0.85)";
+                        label.style.color = "var(--ink)";
                         label.textContent = labelValue.toString();
                         canvasWrapper.appendChild(label);
                     }
@@ -208,7 +201,7 @@ const HRVPlotCanvas = forwardRef<HRVPlotCanvasHandle, Props>(
             if (!canvasRef.current) return;
             const canvas = canvasRef.current;
             const plot = new WebglPlot(canvas);
-            const line = new WebglLine(hexToRGBA(color), numPoints);
+            const line = new WebglLine(toColorRGBA(color), numPoints);
 
             // space X from -1 to 1
             line.lineSpaceX(-1, 2 / numPoints);
@@ -220,7 +213,7 @@ const HRVPlotCanvas = forwardRef<HRVPlotCanvasHandle, Props>(
 
 
             const edges = [1, -1].map((sign) => {
-                const edge = new WebglLine(hexToRGBA(color), numPoints);
+                const edge = new WebglLine(toColorRGBA(color), numPoints);
                 edge.lineSpaceX(-1, 2 / numPoints);
                 for (let i = 0; i < edge.numPoints; i++) edge.setY(i, 0);
                 plot.addLine(edge);
@@ -240,6 +233,13 @@ const HRVPlotCanvas = forwardRef<HRVPlotCanvasHandle, Props>(
                 edgeLinesRef.current = [];
             };
         }, [numPoints, color]);
+
+        // Recolour the trace when the theme switches, so it follows the theme token.
+        useEffect(() => watchTheme(() => {
+            const lines = [lineRef.current, ...edgeLinesRef.current.map((e) => e.line)];
+            lines.forEach((l) => { if (l) l.color = toColorRGBA(color); });
+            plotRef.current?.update();
+        }), [color]);
 
 
         return (

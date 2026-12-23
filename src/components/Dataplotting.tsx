@@ -25,12 +25,11 @@ import { MeditationSession } from '../components/MeditationSession';
 import QuoteCard from './QuoteCard';
 import Link from "next/link";
 
-// Trace colours are read once when a WebGL canvas mounts, so they must stay readable on
-// both the light and the dark theme.
+// Signal colours are theme tokens (globals.css), so every plot, icon and legend dot follows the theme.
 const CHANNEL_COLORS: Record<string, string> = {
-    ch0: "#D18A2C", // EEG channel 0
-    ch1: "#4A8FD0", // EEG channel 1
-    ch2: "#E0565C", // ECG channel
+    ch0: "var(--sig-eeg-l)", // EEG channel 0
+    ch1: "var(--sig-eeg-r)", // EEG channel 1
+    ch2: "var(--sig-ecg)", // ECG channel
 };
 
 const CARD = "rounded-card hairline border-edge bg-panel shadow-card";
@@ -575,8 +574,8 @@ export default function SignalVisualizer() {
     // 1rem in CSS pixels. The radar chart draws SVG text and strokes in plain user units, so they
     // are scaled from the live root font size to stay in proportion with the rest of the UI.
     const rem = useRootRem();
-    const gridLines = darkMode ? "#64748B" : "#94A3B8";
-    const axisColor = darkMode ? "#A8B5C9" : "#475569";
+    const gridLines = "var(--plot-grid)";
+    const axisColor = "var(--plot-axis)";
 
     const toggleTheme = () => {
         const next = !darkMode;
@@ -825,7 +824,7 @@ export default function SignalVisualizer() {
                                     <HRVPlotCanvas
                                         ref={hrvplotRef}
                                         numPoints={2000}
-                                        color="#1E9B52"
+                                        color="var(--sig-hrv)"
                                         darkMode={darkMode}
                                     />
                                 </div>
