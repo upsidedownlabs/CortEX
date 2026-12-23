@@ -1,6 +1,6 @@
 // app/SignalVisualizer.tsx
 "use client";
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback, useEffect, useLayoutEffect } from "react";
 import { useMotionValue } from "framer-motion";
 import {
     ResponsiveContainer,
@@ -10,27 +10,171 @@ import {
     PolarRadiusAxis,
     Radar,
 } from 'recharts';
-import { Activity, Brain, Heart, Box, Moon, Sun } from 'lucide-react';
+import { Heart, Moon, Sun } from 'lucide-react';
 import { useBleStream } from '../components/Bledata';
 import WebglPlotCanvas from '../components/WebglPlotCanvas';
 import Contributors from './Contributors';
 import { WebglPlotCanvasHandle } from "../components/WebglPlotCanvas";
 import HRVPlotCanvas, { HRVPlotCanvasHandle } from '@/components/Hrvwebglplot'
 import { StateIndicator, State } from "@/components/StateIndicator";
-import MeditationWaveform from "../components/MeditationWaveform"; // Add this import
+import { HemisphereBrain } from "@/components/HemisphereBrain";
+import { HEADER_BTN_GHOST, HEADER_BTN_OUTLINE, HEADER_BTN_PRIMARY, HEADER_GHOST_GROUP_BLEED } from "./headerButton";
+import { SessionResultsModal } from "../components/SessionResultsModal";
 import { predictState } from "@/lib/stateClassifier";
 import { MeditationSession } from '../components/MeditationSession';
 import QuoteCard from './QuoteCard';
 import Link from "next/link";
 
+// Signal colours are theme tokens (globals.css), so every plot, icon and legend dot follows the theme.
 const CHANNEL_COLORS: Record<string, string> = {
-    ch0: "#C29963", // EEG channel 0
-    ch1: "#63A2C2", // EEG channel 1
-    ch2: "#E4967E", // ECG channel 1
+    ch0: "var(--sig-eeg-l)", // EEG channel 0
+    ch1: "var(--sig-eeg-r)", // EEG channel 1
+    ch2: "var(--sig-ecg)", // ECG channel
 };
 
+const CARD = "rounded-card hairline border-edge bg-panel shadow-card";
+// Shown in place of a value that is not available yet.
+const NO_VALUE = "—";
+
+// Live-trace strip at the bottom of the heart and both EEG cards: one shared size, so the three
+// plots have identical height and sit on the same baseline across the row.
+const PLOT_STRIP = "relative h-plot portrait:h-plot-portrait flex-none overflow-hidden rounded-2xl bg-chip";
+
+type RadarPoint = { subject: string; value: number };
+
+// Pentagon radar that fills its box exactly: the gap from the box edge to the top label (Delta)
+// and to the bottom labels (Alpha, Beta) is the same, so the chart sits evenly between the
+// "Electroencephalogram (EEG)" line above and the "Dominant" line below. Recharts only centres
+// the pentagon itself, not its labels, so the labels are measured once the chart has drawn and
+// the radius and centre are solved from the box size.
+function FittedRadar({ data, color, name, rem, gridLines, axisColor }: {
+    data: RadarPoint[];
+    color: string;
+    name: string;
+    rem: number;
+    gridLines: string;
+    axisColor: string;
+}) {
+    const wrapRef = useRef<HTMLDivElement>(null);
+    const [fit, setFit] = useState<{ cx: number; cy: number; r: number } | null>(null);
+
+    useLayoutEffect(() => {
+        const el = wrapRef.current;
+        if (!el) return;
+        let raf = 0;
+        let tries = 0;
+        const measure = () => {
+            const grid = el.querySelector(".recharts-polar-grid");
+            const labels = el.querySelectorAll(".recharts-polar-angle-axis text");
+            const box = el.getBoundingClientRect();
+            if (!grid || labels.length === 0 || box.width === 0 || box.height === 0) {
+                if (tries++ < 30) raf = requestAnimationFrame(measure);
+                return;
+            }
+            const g = grid.getBoundingClientRect();
+            let top = Infinity, bottom = -Infinity, left = Infinity, right = -Infinity;
+            labels.forEach((t) => {
+                const b = t.getBoundingClientRect();
+                top = Math.min(top, b.top); bottom = Math.max(bottom, b.bottom);
+                left = Math.min(left, b.left); right = Math.max(right, b.right);
+            });
+            const extraT = Math.max(0, g.top - top), extraB = Math.max(0, bottom - g.bottom);
+            const extraL = Math.max(0, g.left - left), extraR = Math.max(0, right - g.right);
+            const tall = 1 + Math.cos(Math.PI / 5);      // pentagon height / radius
+            const wide = 2 * Math.sin((2 * Math.PI) / 5); // pentagon width / radius
+            const r = Math.max(0, Math.min(
+                (box.height - extraT - extraB) / tall,
+                (box.width - extraL - extraR) / wide,
+            ));
+            const slack = box.height - extraT - extraB - tall * r;
+            const next = { cx: box.width / 2 + (extraL - extraR) / 2, cy: extraT + slack / 2 + r, r };
+            setFit((prev) =>
+                prev && Math.abs(prev.cx - next.cx) < 0.5 && Math.abs(prev.cy - next.cy) < 0.5 && Math.abs(prev.r - next.r) < 0.5
+                    ? prev
+                    : next,
+            );
+        };
+        const schedule = () => {
+            cancelAnimationFrame(raf);
+            tries = 0;
+            raf = requestAnimationFrame(measure);
+        };
+        const ro = new ResizeObserver(schedule);
+        ro.observe(el);
+        schedule();
+        return () => {
+            ro.disconnect();
+            cancelAnimationFrame(raf);
+        };
+    }, [rem]);
+
+    return (
+        <div ref={wrapRef} className="h-full w-full">
+            <ResponsiveContainer width="100%" height="100%">
+                <RadarChart
+                    data={data}
+                    cx={fit ? fit.cx : "50%"}
+                    cy={fit ? fit.cy : "50%"}
+                    outerRadius={fit ? fit.r : "65%"}
+                >
+                    <PolarGrid strokeDasharray={`${rem * 0.125} ${rem * 0.1875}`} stroke={gridLines} strokeWidth={rem * 0.0625} />
+                    <PolarAngleAxis
+                        dataKey="subject"
+                        tick={{ fill: axisColor, fontSize: rem * 0.9375, fontWeight: 500 }}
+                    />
+                    <PolarRadiusAxis domain={[0, "auto"]} tick={false} axisLine={false} tickLine={false} />
+                    <Radar
+                        name={name}
+                        dataKey="value"
+                        stroke={color}
+                        strokeWidth={rem * 0.11}
+                        fill={color}
+                        fillOpacity={0.22}
+                        dot={{ fill: color, strokeWidth: rem * 0.0625, r: rem * 0.125 }}
+                    />
+                </RadarChart>
+            </ResponsiveContainer>
+        </div>
+    );
+}
+
+
+// Current root font size in CSS pixels (1rem). Needed only for chart libraries that take plain
+// numbers; it follows window resizes and zoom because the root size is fluid (see globals.css).
+function useRootRem() {
+    const [rem, setRem] = useState(16);
+    useEffect(() => {
+        const update = () => setRem(parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
+        update();
+        window.addEventListener("resize", update);
+        return () => window.removeEventListener("resize", update);
+    }, []);
+    return rem;
+}
+
 export default function SignalVisualizer() {
-    const [darkMode, setDarkMode] = useState(false);
+    const [darkMode, setDarkMode] = useState(true);
+
+    // Restore the saved theme (dark by default) after mount, then mirror it onto <html>
+    // so Tailwind `dark:` classes and portal content (dialogs) follow the same switch.
+    useEffect(() => {
+        let saved: string | null = null;
+        try {
+            saved = localStorage.getItem("cortex-theme");
+        } catch {
+            /* storage unavailable */
+        }
+        if (saved === "dark" || saved === "light") {
+            setDarkMode(saved === "dark");
+        } else {
+            setDarkMode(true); // dark is the default theme
+        }
+    }, []);
+
+    useEffect(() => {
+        document.documentElement.classList.toggle("dark", darkMode);
+    }, [darkMode]);
+
     const canvaseeg1Ref = useRef<WebglPlotCanvasHandle>(null);
     const canvaseeg2Ref = useRef<WebglPlotCanvasHandle>(null);
     const canvasecgRef = useRef<WebglPlotCanvasHandle>(null);
@@ -315,18 +459,18 @@ export default function SignalVisualizer() {
             } else {
                 bpmWindow.length = 0;
                 displayedBPM = null;
-                if (currentRef.current) currentRef.current.textContent = "--";
+                if (currentRef.current) currentRef.current.textContent = NO_VALUE;
             }
 
-            if (highRef.current) highRef.current.textContent = high !== null ? `${high}` : "--";
-            if (lowRef.current) lowRef.current.textContent = low !== null ? `${low}` : "--";
-            if (avgRef.current) avgRef.current.textContent = avg !== null ? `${avg}` : "--";
+            if (highRef.current) highRef.current.textContent = high !== null ? `${high}` : NO_VALUE;
+            if (lowRef.current) lowRef.current.textContent = low !== null ? `${low}` : NO_VALUE;
+            if (avgRef.current) avgRef.current.textContent = avg !== null ? `${avg}` : NO_VALUE;
 
             // Update HRV values
-            if (hrvRef.current) hrvRef.current.textContent = hrv !== null ? `${hrv}` : "--";
-            if (hrvHighRef.current) hrvHighRef.current.textContent = hrvHigh !== null ? `${hrvHigh}` : "--";
-            if (hrvLowRef.current) hrvLowRef.current.textContent = hrvLow !== null ? `${hrvLow}` : "--";
-            if (hrvAvgRef.current) hrvAvgRef.current.textContent = hrvAvg !== null ? `${hrvAvg}` : "--";
+            if (hrvRef.current) hrvRef.current.textContent = hrv !== null ? `${hrv}` : NO_VALUE;
+            if (hrvHighRef.current) hrvHighRef.current.textContent = hrvHigh !== null ? `${hrvHigh}` : NO_VALUE;
+            if (hrvLowRef.current) hrvLowRef.current.textContent = hrvLow !== null ? `${hrvLow}` : NO_VALUE;
+            if (hrvAvgRef.current) hrvAvgRef.current.textContent = hrvAvg !== null ? `${hrvAvg}` : NO_VALUE;
 
 
             const currentState = predictState({ sdnn, rmssd, pnn50 });
@@ -430,719 +574,317 @@ export default function SignalVisualizer() {
         };
     }, [onNewSample, onNewECG]);
 
+    // 1rem in CSS pixels. The radar chart draws SVG text and strokes in plain user units, so they
+    // are scaled from the live root font size to stay in proportion with the rest of the UI.
+    const rem = useRootRem();
+    const gridLines = "var(--plot-grid)";
+    const axisColor = "var(--plot-axis)";
 
-    const bgGradient = darkMode
-        ? "bg-neutral-900"
-        : "bg-stone-200";
-    const cardBg = darkMode
-        ? "bg-zinc-800/90 border-zinc-700/50"
-        : "bg-white/95 border-stone-200";
-    const statCardBg = darkMode ? "bg-zinc-700/50" : "bg-stone-100/80"; // Added statCardBg variable
-    const primaryAccent = darkMode ? "text-amber-300" : "text-amber-600";
-    const secondaryAccent = darkMode ? "text-rose-300" : "text-rose-500";
-    const textPrimary = darkMode ? "text-stone-300" : "text-stone-800";
-    const textSecondary = darkMode ? "text-stone-400" : "text-stone-500";
-    const gridLines = darkMode ? "rgb(255, 255, 255)" : "rgb(0, 0, 0)";
-    const axisColor = darkMode ? "#71717a" : "#78716c";
-    const iconBoxBg = darkMode ? "bg-amber-900/20" : "bg-amber-50";
-    const heartIconBoxBg = darkMode ? "bg-rose-900/20" : "bg-rose-50";
-    const labelText = darkMode ? "text-zinc-400" : "text-stone-500"; // Added for labels
-    const buttonbg = darkMode ? "bg-amber-300" : "bg-amber-600";
+    const toggleTheme = () => {
+        const next = !darkMode;
+        setDarkMode(next);
+        try {
+            localStorage.setItem("cortex-theme", next ? "dark" : "light");
+        } catch {
+            /* storage unavailable: theme just won't persist */
+        }
+    };
+
+    const renderRadar = (data: { subject: string; value: number }[], color: string, name: string) => (
+        <FittedRadar
+            data={data.length ? data : bandData}
+            color={color}
+            name={name}
+            rem={rem}
+            gridLines={gridLines}
+            axisColor={axisColor}
+        />
+    );
+
+    // Strongest band of the smoothed spectrum, shown under each radar.
+    const dominantBand = (data: { subject: string; value: number }[]) =>
+        data.length ? data.reduce((a, b) => (b.value > a.value ? b : a)).subject : NO_VALUE;
+
+    const renderHemisphere = (opts: {
+        title: string;
+        code: string;
+        color: string;
+        data: { subject: string; value: number }[];
+        canvasRef: React.Ref<WebglPlotCanvasHandle>;
+        channel: number;
+        side: "left" | "right";
+    }) => (
+        <section className={`${CARD} flex min-h-0 min-w-0 flex-col gap-card p-card`} aria-label={opts.title}>
+            <div className="flex-none">
+                {/* Brain icon after the title, centred on the title line in a zero-height box so the row stays the title's height */}
+                <div className="flex items-center gap-tight">
+                    <h2 className="title-trim font-display text-xl font-medium leading-none tracking-tight">{opts.title}</h2>
+                    <div className="flex h-0 items-center">
+                        <HemisphereBrain side={opts.side} color={opts.color} className="h-title w-title" />
+                    </div>
+                </div>
+                <p className="mt-tight text-label text-ink-muted">Electroencephalogram (EEG)</p>
+            </div>
+            <div className="relative min-h-0 flex-1">
+                <div className="absolute inset-0">{renderRadar(opts.data, opts.color, opts.code)}</div>
+            </div>
+            {/* Footer block: caption and plot stay together, 0.75rem apart */}
+            <div className="flex flex-none flex-col gap-inner">
+                <div className="flex flex-none items-baseline gap-1.5 text-body text-ink-muted">
+                    <span>Dominant</span>
+                    <span className="font-semibold text-ink">{dominantBand(opts.data)}</span>
+                </div>
+                <div className={PLOT_STRIP}>
+                    <div className="absolute inset-0">
+                        <WebglPlotCanvas
+                            ref={opts.canvasRef}
+                            channels={[opts.channel]}
+                            colors={{ [opts.channel]: opts.color }}
+                            gridnumber={50}
+                        />
+                    </div>
+                    <span className="pointer-events-none absolute left-inner top-inner text-label font-semibold tracking-wider text-ink-muted">
+                        EEG
+                    </span>
+                    <span className="pointer-events-none absolute right-inner top-inner flex items-center gap-1.5 text-label font-semibold tracking-wider text-ink-muted">
+                        <span className="h-1.5 w-1.5 rounded-full" style={{ background: opts.color }} />
+                        {opts.code}
+                    </span>
+                </div>
+            </div>
+        </section>
+    );
 
     return (
-        <div className={`flex flex-col h-screen w-full overflow-hidden text-sm sm:text-base md:text-lg lg:text-xl ${bgGradient} transition-colors duration-300`}>
-            {/* Header - Fixed height */}
-            <header className={`${darkMode
-                ? 'bg-zinc-900/90 backdrop-blur-sm border-b border-amber-900/20'
-                : 'bg-white/90 backdrop-blur-sm border-b border-amber-100'} 
-                h-8 sm:h-9 md:h-10 lg:h-11 transition-colors duration-300 z-10 flex-shrink-0`}>
-                <div className="w-full h-full flex justify-between items-center" style={{ paddingLeft: '1.25rem', paddingRight: '1.25rem' }}>
-                    <div className="flex items-center space-x-3">
-                        <Activity className={`${primaryAccent} w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 lg:w-7 lg:h-7`} />
-                        <h1 className="text-sm sm:text-base md:text-lg lg:text-xl xl:text-2xl font-light tracking-tight">
-                            <span className={`font-bold ${textPrimary}`}>Cort</span>
-                            <span className={`${primaryAccent} font-bold ml-1`}>EX</span>
-                        </h1>
-                    </div>
-                    <div className="flex items-center" style={{ gap: '1.25rem' }}>
-                        <button
-                            onClick={() => setDarkMode(!darkMode)}
-                            className={`p-1.5 sm:p-2 md:p-2.5 rounded-xl transition-all duration-300 
-                                ${darkMode ? ' text-zinc-200' : ' text-stone-700'} 
-                                transform hover:scale-105 flex items-center justify-center cursor-pointer`}
-                        >
-                            {darkMode ?
-                                <Sun className="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5" strokeWidth={2} /> :
-                                <Moon className="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5" strokeWidth={2} />
-                            }
-                        </button>
-                        <div className="flex items-center cursor-pointer">
-                            <Contributors darkMode={darkMode} />
-                        </div>
-                    </div>
+        // Single-screen layout: the page is exactly the window size and never scrolls. All sizes are
+        // in rem and the root font size follows the window (see globals.css), so the layout is the
+        // same at every screen size, resolution and zoom level.
+        <div className="flex h-dvh w-full flex-col overflow-hidden bg-app text-sm text-ink">
+            {/* Header: wordmark on the left, connection centred, theme + info on the right */}
+            <header className="grid flex-none grid-cols-[1fr_auto_1fr] items-center gap-inner px-page py-page">
+                <h1 className="font-display text-wordmark font-semibold tracking-tight">
+                    Cort<span className="text-brand-ink">EX</span>
+                </h1>
+
+                <div className="flex items-center gap-tight">
+                    <button
+                        type="button"
+                        onClick={connected ? disconnect : connect}
+                        title={connected ? "NPG Lite connected" : "Not connected"}
+                        className={connected ? HEADER_BTN_OUTLINE : HEADER_BTN_PRIMARY}
+                    >
+                        <span
+                            aria-hidden="true"
+                            className={`h-2.5 w-2.5 flex-none rounded-full ${connected ? "bg-ok" : "bg-btn-fg opacity-50"}`}
+                        />
+                        {connected ? "Disconnect" : "Connect"}
+                    </button>
+                </div>
+
+                <div className={`flex justify-end gap-tight ${HEADER_GHOST_GROUP_BLEED}`}>
+                    <button
+                        type="button"
+                        onClick={toggleTheme}
+                        aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+                        className={HEADER_BTN_GHOST}
+                    >
+                        {darkMode ? <Sun className="h-5 w-5" strokeWidth={2} /> : <Moon className="h-5 w-5" strokeWidth={2} />}
+                    </button>
+                    <Contributors darkMode={darkMode} />
                 </div>
             </header>
 
-            {/* Main content - Flexible height */}
-            <main className="flex-1 w-full overflow-hidden flex flex-col ">
-                <div className="grid grid-cols-3 lg:grid-cols-5 gap-2 h-full min-h-0 overflow-hidden w-full ">
-                    {/* First Column - Device Info */}
-                    <div className="lg:col-span-1 flex flex-col gap-2 h-full min-h-0 overflow-hidden p-2 sm:p-3 md:p-4">
+            <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] gap-page px-page pb-page portrait:grid-cols-2 portrait:grid-rows-[minmax(0,1.45fr)_minmax(0,1fr)]">
+                {renderHemisphere({
+                    title: "Left hemisphere",
+                    side: "left",
+                    code: "CH0",
+                    color: CHANNEL_COLORS.ch0,
+                    data: radarDataCh0Ref.current,
+                    canvasRef: canvaseeg1Ref,
+                    channel: 0,
+                })}
 
-                        {/* First card - device connection */}
-                        <div className={`rounded-xl p-3 sm:p-4 md:p-6 border ${cardBg} flex flex-col items-center transition-colors duration-300 h-1/3 min-h-0 overflow-hidden`}>
-                            <div className="flex-1 flex flex-col items-center justify-center w-full min-h-0">
-                                <div className={`p-2 sm:p-3 md:p-4 rounded-xl ${iconBoxBg} transition-colors duration-300`}>
-                                    <Box className={`${primaryAccent} w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 lg:w-7 lg:h-7`} strokeWidth={1.5} />
-                                </div>
-                            </div>
+                {/* Centre: meditation session on top, heart below */}
+                <div className="flex min-h-0 min-w-0 flex-col gap-page portrait:order-first portrait:col-span-2">
+                    <section
+                        className={`${CARD} flex flex-none flex-col p-card`}
+                        style={{ background: "var(--hero)" }}
+                        aria-label="Meditation session"
+                    >
+                        <MeditationSession
+                            connected={connected}
+                            onStartSession={() => {
+                                sessionDataRef.current = [];
+                                isMeditatingRef.current = true;
+                            }}
+                            onEndSession={() => {
+                                isMeditatingRef.current = false;
+                            }}
+                            sessionData={sessionDataRef.current}
+                            darkMode={darkMode}
+                            sessionResults={sessionResults}
+                            setSessionResults={setSessionResults}
+                            setShowResults={setShowResults}
+                            renderSessionResults={(results) => (
+                                <>
+                                    <button
+                                        type="button"
+                                        onClick={() => setSessionResults(null)}
+                                        className="min-h-control min-w-0 flex-auto cursor-pointer whitespace-nowrap rounded-full px-1 text-label font-semibold text-ink hover:bg-panel"
+                                    >
+                                        New session
+                                    </button>
 
-                            <div className="w-full flex justify-center px-2 sm:px-3 md:px-4" style={{ paddingBottom: '0.75rem' }}>
-                                <button
-                                    onClick={connected ? disconnect : connect}
-                                    className={`min-w-[120px] max-w-[160px] w-auto px-10 py-2 sm:px-5 sm:py-2.5 md:px-6 md:py-3 text-xs sm:text-sm md:text-base
-                                     rounded-md font-semibold transition-all duration-300 flex items-center justify-center gap-2 whitespace-nowrap transform  cursor-pointer
-                                     ${darkMode
-                                            ? "bg-amber-300 text-zinc-800/90"
-                                            : "bg-amber-600 text-white/90"
-                                        }
-                               ${buttonbg}`}
-                                    style={{ padding: "0.3rem" }}
-                                >
-                                    <span className="font-bold ">
-                                        {connected ? "Disconnect" : "Connect"}
-                                    </span>
-                                </button>
-                            </div>
-
-                        </div>
-
-
-                        {/* second card - Meditation View (Last Session Preview with Modal) */}
-                        <div
-                            className={`rounded-xl p-3 sm:p-4 md:p-6 ${cardBg} flex flex-col transition-colors duration-300 min-h-0 h-1/3 overflow-hidden w-full `}
-                        >
-                            <div className="w-full flex justify-center mb-2 sm:mb-3 md:mb-4">
-                                <h3 className={`text-sm sm:text-md md:text-lg lg:text-xl font-semibold  ${primaryAccent}`}>Meditation</h3>
-                            </div>
-
-                            <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
-                                <MeditationSession
-                                    connected={connected}
-                                    onStartSession={() => {
-                                        sessionDataRef.current = [];
-                                        isMeditatingRef.current = true;
-                                    }}
-                                    onEndSession={() => {
-                                        isMeditatingRef.current = false;
-                                    }}
-                                    sessionData={sessionDataRef.current}
-                                    darkMode={darkMode}
-                                    sessionResults={sessionResults}
-                                    setSessionResults={setSessionResults}
-                                    setShowResults={setShowResults}
-                                    renderSessionResults={(results) => (
-                                        <>
-                                            <div className="flex justify-center items-center h-full">
-                                                <button
-                                                    onClick={() => setSessionResults(null)}
-                                                    className={`min-w-[120px] max-w-[160px] w-auto px-10 py-2 sm:px-5 sm:py-2.5 md:px-6 md:py-3 text-xs sm:text-sm md:text-base 
-                            rounded-md transition-all duration-300 flex items-center justify-center gap-2 whitespace-nowrap  transform hover:scale-105
-                            ${darkMode ? "bg-amber-300  text-zinc-800/90  "
-                                                            : "bg-amber-600  text-white/90"}  "}  cursor-pointer
-                                 ${buttonbg}`}
-                                                    style={{ padding: "0.3rem" }}
-                                                >
-
-                                                    Start New Session
-                                                </button>
-                                            </div>
-
-                                            {showResults && (
-                                                <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
-                                                    <div className="w-full max-w-4xl mx-4 sm:mx-6 my-6 bg-white dark:bg-black rounded-xl max-h-[90vh] overflow-y-auto flex flex-col">
-                                                        {/* Header with close button */}
-                                                        <div className="relative flex items-center justify-center  top-0 z-10 mb-4 h-10 sm:h-14">
-                                                            <h4 className="absolute left-1/2 -translate-x-1/2 text-sm sm:text-base md:text-lg lg:text-xl font-bold text-[#548687]">
-                                                                Session Complete: Meditation Insights
-                                                            </h4>
-                                                            <button
-                                                                onClick={() => setShowResults(false)}
-                                                                className="absolute right-2 top-1/2 -translate-y-1/2 text-lg sm:text-xl text-gray-600 dark:text-gray-300 hover:text-red-600 p-2 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-xl transition-colors cursor-pointer"
-                                                            >
-                                                                Close
-                                                            </button>
-                                                        </div>
-                                                        {/* Main content area */}
-                                                        <div className="flex flex-col lg:flex-row p-4 sm:p-6 flex-1">
-                                                            {/* Left Panel - Waveform Visualization */}
-                                                            <div className="flex-1 min-w-0" style={{ margin: '10px' }}>
-                                                                <MeditationWaveform
-                                                                    data={sessionDataRef.current}
-                                                                    sessionDuration={
-                                                                        sessionDataRef.current.length > 1
-                                                                            ? Math.floor((sessionDataRef.current.at(-1)!.timestamp! - sessionDataRef.current[0].timestamp!) / 60000)
-                                                                            : 0
-                                                                    }
-                                                                    darkMode={darkMode}
-                                                                />
-                                                            </div>
-
-                                                            {/* Right Panel - Session Results */}
-                                                            <div className="flex-1 min-w-0  lg:pl-6 " style={{ margin: '10px 10px 10px 0' }}
-                                                            >
-                                                                <div className="flex flex-col gap-2 ">
-                                                                    {/* Mental State Indicator */}
-                                                                    <div className="text-center py-3 px-4 sm:py-4 sm:px-6 rounded-xl bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 border border-blue-200 dark:border-blue-800" style={{ padding: '6px' }}>
-                                                                        <div className="text-sm sm:text-base md:text-lg font-bold text-[#FF352E] mb-2">
-                                                                            {results.mostFrequent === 'alpha' ? '🧘 Deep Relaxation' :
-                                                                                results.mostFrequent === 'theta' ? '🛌 Profound Meditation' :
-                                                                                    results.mostFrequent === 'beta' ? '🎯 Active Focus' :
-                                                                                        results.mostFrequent === 'delta' ? '💤 Restful State' : '⚪ Balanced State'}
-                                                                        </div>
-                                                                        <div className="text-xs sm:text-sm text-gray-600 dark:text-gray-300">
-                                                                            Primary mental state during session
-                                                                        </div>
-                                                                    </div>
-
-                                                                    {/* Summary Grid */}
-                                                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                                                        <div className="p-3 rounded-xl bg-indigo-100 dark:bg-indigo-900/20 border border-indigo-300 dark:border-indigo-800 text-center" style={{ padding: '6px' }}>
-                                                                            <div className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 uppercase mb-2" >
-                                                                                Dominant State
-                                                                            </div>
-                                                                            <div className="text-sm font-bold capitalize text-gray-800 dark:text-gray-200">
-                                                                                {results.mostFrequent}
-                                                                            </div>
-                                                                        </div>
-
-                                                                        <div className="p-3 rounded-xl bg-cyan-100 dark:bg-cyan-900/20 border border-blue-300 dark:border-blue-800 text-center" style={{ padding: '6px' }}>
-                                                                            <div className="text-xs font-semibold text-blue-600 dark:text-blue-400 uppercase mb-2" >
-                                                                                Session Duration
-                                                                            </div>
-                                                                            <div className="text-sm font-bold text-gray-800 dark:text-gray-200">
-                                                                                {results.duration}
-                                                                            </div>
-                                                                        </div>
-
-                                                                        <div className="p-3 rounded-xl bg-emerald-100 dark:bg-emerald-900/20 border border-emerald-300 dark:border-emerald-800 text-center" style={{ padding: '6px' }}>
-                                                                            <div className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase mb-2" >
-                                                                                Brain Symmetry
-                                                                            </div>
-                                                                            <div className="text-sm font-bold text-gray-800 dark:text-gray-200">
-                                                                                {Math.abs(Number(results.avgSymmetry)) < 0.1
-                                                                                    ? 'Balanced'
-                                                                                    : Number(results.avgSymmetry) > 0
-                                                                                        ? 'Left Dominant'
-                                                                                        : 'Right Dominant'}
-                                                                            </div>
-                                                                        </div>
-                                                                    </div>
-
-                                                                    {/* Brainwave Analysis */}
-                                                                    <div className="space-y-4">
-                                                                        <h4 className="text-sm sm:text-base md:text-lg font-bold text-[#548687] dark:border-zinc-700 pb-2">
-                                                                            🧘 Brainwave Analysis
-                                                                        </h4>
-                                                                        <div className="grid grid-cols-2 gap-2">
-                                                                            {Object.entries(results.statePercentages).map(([state, pct]) => (
-                                                                                <div
-                                                                                    key={state}
-                                                                                    className="flex justify-between items-center  px-3 py-5 sm:px-4 sm:py-3 rounded-xl bg-gray-100 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700"
-                                                                                    style={{ padding: '6px' }}
-                                                                                >
-                                                                                    <span className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300">{state}</span>
-                                                                                    <span className="text-sm font-bold text-[#5FB9BA]">{pct}%</span>
-                                                                                </div>
-                                                                            ))}
-                                                                        </div>
-                                                                    </div>
-                                                                    <div className="grid grid-cols-2 gap-2">
-                                                                        <div className="p-3 rounded-xl bg-pink-100 dark:bg-pink-900/20 border border-pink-300 dark:border-pink-800 text-center">
-                                                                            <div className="text-xs font-semibold text-pink-600 dark:text-pink-400 uppercase mb-2">
-                                                                                Average HRV
-                                                                            </div>
-                                                                            <div className="text-sm font-bold text-gray-800 dark:text-gray-200">
-                                                                                {results.averageHRV ?? "--"} ms
-                                                                            </div>
-                                                                        </div>
-
-                                                                        <div className="p-3 rounded-xl bg-red-100 dark:bg-red-900/20 border border-red-300 dark:border-red-800 text-center">
-                                                                            <div className="text-xs font-semibold text-red-600 dark:text-red-400 uppercase mb-2">
-                                                                                Average BPM
-                                                                            </div>
-                                                                            <div className="text-sm font-bold text-gray-800 dark:text-gray-200">
-                                                                                {results.averageBPM ?? "--"}
-                                                                            </div>
-                                                                        </div>
-                                                                    </div>
-
-                                                                    {/* Performance Indicator */}
-                                                                    <div className="p-4 text-center rounded-xl bg-emerald-100 dark:bg-emerald-900/20 text-emerald-800 dark:text-emerald-100 border border-emerald-300 dark:border-emerald-800" style={{ padding: '6px' }}>
-                                                                        <div className="text-sm sm:text-base md:text-lg font-bold mb-2">
-                                                                            {Number(results.goodMeditationPct) >= 75
-                                                                                ? `🌟 Excellent Session!`
-                                                                                : Number(results.goodMeditationPct) >= 50
-                                                                                    ? `🌿 Great Progress!`
-                                                                                    : `⚠️ Keep Practicing!`}
-                                                                        </div>
-                                                                        <div className="text-xs sm:text-sm">
-                                                                            {Number(results.goodMeditationPct) >= 75
-                                                                                ? `You spent ${Math.round(Number(results.goodMeditationPct))}% in a strong meditative state.`
-                                                                                : Number(results.goodMeditationPct) >= 50
-                                                                                    ? `You spent ${Math.round(Number(results.goodMeditationPct))}% in a good meditation state.`
-                                                                                    : `You're building your meditation foundation. Keep going!`}
-                                                                        </div>
-                                                                    </div>
-
-                                                                    {/* Session Insights */}
-                                                                    <div className="p-4 rounded-xl border border-yellow-300 bg-yellow-50 dark:bg-yellow-900/20 dark:border-yellow-700 " style={{ padding: '10px' }}>
-                                                                        <h5 className="text-sm sm:text-base md:text-lg font-bold text-yellow-800 dark:text-yellow-100 mb-3">
-                                                                            📊 Session Insights
-                                                                        </h5>
-                                                                        <div className="text-xs sm:text-sm text-yellow-800 dark:text-yellow-100 leading-relaxed space-y-3">
-                                                                            {(() => {
-                                                                                const alphaPct = results.statePercentages.Relaxed;
-                                                                                const thetaPct = results.statePercentages["Meditation"];
-                                                                                const betaPct = results.statePercentages.Focused;
-                                                                                const dominantText =
-                                                                                    results.mostFrequent === 'alpha'
-                                                                                        ? 'a calm, relaxed state'
-                                                                                        : results.mostFrequent === 'theta'
-                                                                                            ? 'a deeply meditative state'
-                                                                                            : results.mostFrequent === 'beta'
-                                                                                                ? 'an alert or focused state'
-                                                                                                : 'a restful, sleepy state'
-                                                                                const symmetry =
-                                                                                    Math.abs(Number(results.avgSymmetry)) < 0.05
-                                                                                        ? 'showed balanced brain hemisphere activity'
-                                                                                        : Number(results.avgSymmetry) > 0
-                                                                                            ? `showed left hemisphere dominance (analytical thinking)`
-                                                                                            : `showed right hemisphere dominance (creative thinking)`;
-                                                                                const feedback =
-                                                                                    Number(betaPct) > 30
-                                                                                        ? 'Consider focusing on breath awareness to reduce mental chatter in future sessions.'
-                                                                                        : Number(thetaPct) > 40
-                                                                                            ? "Excellent deep meditation achieved! You're developing strong mindfulness skills."
-                                                                                            : "Good foundation building. Regular practice will deepen your meditative states.";
-                                                                                return (
-                                                                                    <>
-                                                                                        <p>
-                                                                                            <strong>State Analysis:</strong> You maintained {dominantText} for {results.duration},
-                                                                                            with {alphaPct}% relaxation and {thetaPct}% deep meditation activity.
-                                                                                        </p>
-                                                                                        <p>
-                                                                                            <strong>Brain Balance:</strong> Your session {symmetry}.
-                                                                                        </p>
-                                                                                        <p>
-                                                                                            <strong>Recommendation:</strong> {feedback}
-                                                                                        </p>
-                                                                                    </>
-                                                                                );
-                                                                            })()}
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            )}
-                                        </>
+                                    {showResults && (
+                                        <SessionResultsModal
+                                            results={results}
+                                            data={sessionDataRef.current}
+                                            darkMode={darkMode}
+                                            onClose={() => setShowResults(false)}
+                                        />
                                     )}
-                                />
-                            </div>
-                        </div>
+                                </>
+                            )}
+                        />
+                    </section>
 
-
-                        {/* third card - device status */}
-                        <div className={`rounded-xl    ${cardBg} flex flex-col transition-colors duration-300 h-1/3 min-h-0 overflow-hidden`}>
-
-                            <div className="flex-1 flex flex-col overflow-hidden ">
-                                {/* Waveform Visualization - takes remaining space */}
-                                <div className="flex-1  overflow-hidden ">
-                                    {/* Replace your third card with the Quote Card */}
-                                    <QuoteCard
-                                        cardBg={cardBg}
-                                        refreshInterval={9000}
-                                        darkMode={darkMode}
+                    <section
+                        className={`${CARD} flex min-h-0 flex-1 flex-col gap-card overflow-hidden p-card`}
+                        aria-label="Heart"
+                    >
+                        <div className="flex flex-none items-center justify-between gap-inner">
+                            {/* Heart icon after the title, like the brain icons: centred on the title line in a zero-height box */}
+                            <div className="flex items-center gap-tight">
+                                <h2 className="title-trim font-display text-xl font-medium leading-none">Heart</h2>
+                                <div className="flex h-0 items-center">
+                                    <Heart
+                                        className={`h-title w-title text-red-600 transition-transform duration-200 dark:text-red-400 ${connected && isBeating ? "scale-125" : "scale-100"}`}
+                                        fill={connected && isBeating ? "currentColor" : "none"}
+                                        strokeWidth={1.75}
                                     />
                                 </div>
                             </div>
-                        </div>
-                    </div>
-
-                    {/* Second Column (40%) - EEG */}
-                    <div className="lg:col-span-2 flex flex-col gap-2  h-full min-h-0 overflow-hidden p-2 sm:p-3 md:p-4">
-
-                        {/* EEG Row 1: Brain Image - Reduced height */}
-                        <div className={`rounded-xl py-2 sm:py-3 md:py-4 px-3 sm:px-4 md:px-6 border ${cardBg} flex items-center justify-center transition-colors duration-300 flex-none`}
-                            style={{ height: "70px" }}>
-                            <div className="flex items-center w-full justify-center">
-                                <div className={`p-1 sm:p-2 md:p-3 rounded-xl duration-300`} style={{ marginRight: '1rem' }}>
-                                    <Brain className={`${primaryAccent} w-5 h-5 sm:w-6 sm:h-6 md:w-7 md:h-7 lg:w-8 lg:h-8`} />
-                                </div>
-                                <div className="flex flex-col justify-center">
-                                    <h2 className={`text-sm sm:text-base md:text-lg lg:text-xl font-semibold ${textPrimary} leading-tight`}>
-                                        Brain Activity
-                                    </h2>
-                                    <p className={`text-xs sm:text-sm md:text-base ${textSecondary} leading-tight`}>
-                                        Electroencephalogram (EEG)
-                                    </p>
-                                </div>
+                            {/* Zero-height wrapper: the chip is centred on the title line without making the row taller */}
+                            <div className="flex h-0 items-center">
+                                <StateIndicator state={displayState} />
                             </div>
                         </div>
 
-                        {/* EEG Row 2: Radar Charts */}
-                        <div className={`rounded-xl p-2 sm:p-3 md:p-4 border ${cardBg} transition-all duration-300 h-2/5 min-h-0 overflow-hidden backdrop-blur-sm flex flex-col`}>
-
-                            {/* Content Area */}
-                            <div className="flex-1 min-h-0 overflow-hidden">
-                                <div className="flex flex-row h-full gap-2 p-1 sm:p-2">
-
-                                    {/* Left Chart */}
-                                    <div className="flex-1 flex flex-col h-full">
-                                        <div className="rounded-xl p-2 sm:p-4 md:p-6 h-full">
-                                            <div className="flex-1 min-h-0 overflow-hidden" style={{ height: 'calc(100% - 30px)' }}>
-                                                <ResponsiveContainer width="100%" height="100%">
-                                                    <RadarChart
-                                                        data={radarDataCh0Ref.current.length ? radarDataCh0Ref.current : bandData}
-                                                        cx="50%" cy="50%" outerRadius="65%"
-                                                    >
-                                                        <PolarGrid
-                                                            strokeDasharray="2 3"
-                                                            stroke={gridLines}
-                                                            strokeOpacity={0.6}
-                                                        />
-                                                        <PolarAngleAxis
-                                                            dataKey="subject"
-                                                            tick={{ fill: axisColor, fontSize: 12, fontWeight: 500 }}
-                                                            className="text-xs sm:text-sm"
-                                                        />
-                                                        <PolarRadiusAxis
-                                                            domain={[0, "auto"]}
-                                                            tick={false}
-                                                            axisLine={false}
-                                                            tickLine={false}
-                                                        />
-                                                        <Radar
-                                                            name="Ch0"
-                                                            dataKey="value"
-                                                            stroke={CHANNEL_COLORS.ch0}
-                                                            strokeWidth={1.5}
-                                                            fill={CHANNEL_COLORS.ch0}
-                                                            fillOpacity={0.3}
-                                                            dot={{ fill: CHANNEL_COLORS.ch0, strokeWidth: 1, r: 2 }}
-                                                        />
-                                                    </RadarChart>
-                                                </ResponsiveContainer>
-                                            </div>
-                                            <div className="text-center ">
-                                                <div className={`text-xs sm:text-sm md:text-base font-semibold ${primaryAccent}`}>
-                                                    Left Hemisphere
-                                                </div>
-                                            </div>
-                                        </div>
+                        {/* Readouts: BPM, HRV and the HRV trend. Same tile: label on top, 0.75rem padding all round.
+                            Three equal tiles at any window size. */}
+                        <div className="grid min-h-0 flex-1 grid-cols-3 grid-rows-[minmax(0,1fr)] gap-inner">
+                            <div className="flex min-w-0 flex-col overflow-hidden rounded-2xl bg-chip p-inner">
+                                <div className="text-label font-semibold tracking-wider text-ink-muted">HEART RATE</div>
+                                <div className="mt-auto flex flex-col gap-tight">
+                                    <div className="flex items-baseline gap-1.5">
+                                        <span ref={currentRef} className="font-display text-stat font-medium leading-none tracking-tight tabular-nums">{NO_VALUE}</span>
+                                        <span className="text-sm text-ink-muted">BPM</span>
                                     </div>
-
-                                    {/* Right Chart */}
-                                    <div className="flex-1 flex flex-col h-full">
-                                        <div className="rounded-xl p-2 sm:p-4 md:p-6 h-full">
-                                            <div className="flex-1 min-h-0 overflow-hidden" style={{ height: 'calc(100% - 30px)' }}>
-                                                <ResponsiveContainer width="100%" height="100%">
-                                                    <RadarChart
-                                                        data={radarDataCh1Ref.current.length ? radarDataCh1Ref.current : bandData}
-                                                        cx="50%" cy="50%" outerRadius="65%"
-                                                    >
-                                                        <PolarGrid
-                                                            strokeDasharray="2 3"
-                                                            stroke={gridLines}
-                                                            strokeOpacity={0.6}
-                                                        />
-                                                        <PolarAngleAxis
-                                                            dataKey="subject"
-                                                            tick={{ fill: axisColor, fontSize: 12, fontWeight: 500 }}
-                                                            className="text-xs sm:text-sm"
-                                                        />
-                                                        <PolarRadiusAxis
-                                                            domain={[0, "auto"]}
-                                                            tick={false}
-                                                            axisLine={false}
-                                                            tickLine={false}
-                                                        />
-                                                        <Radar
-                                                            name="Ch1"
-                                                            dataKey="value"
-                                                            stroke={CHANNEL_COLORS.ch1}
-                                                            strokeWidth={1.5}
-                                                            fill={CHANNEL_COLORS.ch1}
-                                                            fillOpacity={0.3}
-                                                            dot={{ fill: CHANNEL_COLORS.ch1, strokeWidth: 1, r: 2 }}
-                                                        />
-                                                    </RadarChart>
-                                                </ResponsiveContainer>
-                                            </div>
-                                            <div className="text-center ">
-                                                <div className={`text-xs sm:text-sm md:text-base font-semibold ${primaryAccent}`}>
-                                                    Right Hemisphere
-                                                </div>
-                                            </div>
+                                    <div className="flex flex-col whitespace-nowrap text-axis leading-tight tabular-nums">
+                                        <div className="flex gap-tight">
+                                            <span className="text-ink-muted">avg</span>
+                                            <span ref={avgRef} className="font-semibold text-brand-ink">{NO_VALUE}</span>
                                         </div>
+                                        {/* low–high range */}
+                                        <div className="flex gap-hair font-semibold"><span ref={lowRef}>{NO_VALUE}</span><span className="text-ink-muted">–</span><span ref={highRef}>{NO_VALUE}</span></div>
                                     </div>
                                 </div>
                             </div>
+                            <div className="flex min-w-0 flex-col overflow-hidden rounded-2xl bg-chip p-inner" title="HRV: current (ms), average, and low–high range">
+                                <div className="text-label font-semibold tracking-wider text-ink-muted">HRV</div>
+                                <div className="mt-auto flex flex-col gap-tight">
+                                    <div className="flex items-baseline gap-1.5">
+                                        <span ref={hrvRef} className="font-display text-stat font-medium leading-none tracking-tight tabular-nums">{NO_VALUE}</span>
+                                        <span className="text-sm text-ink-muted">ms</span>
+                                    </div>
+                                    <div className="flex flex-col whitespace-nowrap text-axis leading-tight tabular-nums">
+                                        <div className="flex gap-tight">
+                                            <span className="text-ink-muted">avg</span>
+                                            <span ref={hrvAvgRef} className="font-semibold text-brand-ink">{NO_VALUE}</span>
+                                        </div>
+                                        {/* low–high range */}
+                                        <div className="flex gap-hair font-semibold"><span ref={hrvLowRef}>{NO_VALUE}</span><span className="text-ink-muted">–</span><span ref={hrvHighRef}>{NO_VALUE}</span></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="relative min-w-0 overflow-hidden rounded-2xl bg-chip">
+                                {/* Like the ECG and EEG strips: the plot fills the whole tile, label on top left */}
+                                <div className="absolute inset-0">
+                                    <HRVPlotCanvas
+                                        ref={hrvplotRef}
+                                        numPoints={2000}
+                                        color="var(--sig-hrv)"
+                                        darkMode={darkMode}
+                                    />
+                                </div>
+                                <span className="pointer-events-none absolute left-inner top-inner text-label font-semibold tracking-wider text-ink-muted">
+                                    HRV
+                                </span>
+                            </div>
                         </div>
 
-                        {/* EEG Row 3: EEG Charts - Remaining height */}
-                        <div className="flex flex-col gap-2 h-flex-1 flex-1 min-h-0 overflow-hidden">
-                            {/* Chart 1 */}
-                            <div className={`h-1/2 min-h-0 rounded-xl overflow-hidden p-2 transition-colors duration-300 ${darkMode ? 'bg-zinc-800/90' : 'bg-white'}`}>
+                        {/* ECG: same size and baseline as the two EEG strips */}
+                        <div className={PLOT_STRIP}>
+                            <div className="absolute inset-0">
                                 <WebglPlotCanvas
-                                    ref={canvaseeg1Ref}
-                                    channels={[0]} // EEG Channel 0
-                                    colors={{ 0: CHANNEL_COLORS.ch0 }}
+                                    ref={canvasecgRef}
+                                    channels={[2]} // ECG Channel 2
+                                    colors={{ 2: CHANNEL_COLORS.ch2 }}
                                     gridnumber={50}
                                 />
                             </div>
-                            {/* Chart 2 */}
-                            <div className={`h-1/2 min-h-0 rounded-xl overflow-hidden p-2 transition-colors duration-300 ${darkMode ? 'bg-zinc-800/90' : 'bg-white'}`}>
-                                <WebglPlotCanvas
-                                    ref={canvaseeg2Ref}
-                                    channels={[1]} // EEG Channel 1
-                                    colors={{ 1: CHANNEL_COLORS.ch1 }}
-                                    gridnumber={50}
-                                />
-                            </div>
-
+                            <span className="pointer-events-none absolute left-inner top-inner text-label font-semibold tracking-wider text-ink-muted">
+                                ECG
+                            </span>
+                            <span className="pointer-events-none absolute right-inner top-inner flex items-center gap-1.5 text-label font-semibold tracking-wider text-ink-muted">
+                                <span className="h-1.5 w-1.5 rounded-full" style={{ background: CHANNEL_COLORS.ch2 }} />
+                                CH2
+                            </span>
                         </div>
-                    </div>
-
-                    {/* Third Column (40%) - ECG */}
-                    <div className="lg:col-span-2 flex flex-col gap-2  h-full min-h-0 overflow-hidden p-2 sm:p-3 md:p-4">
-
-                        {/* ECG Row 1: Heart Image - Fixed height */}
-                        <div className={`rounded-xl py-2 sm:py-3 md:py-4 px-3 sm:px-4 md:px-6 border ${cardBg} flex items-center justify-center transition-colors duration-300 flex-none`}
-                            style={{ height: "70px" }}>
-                            <div className="flex items-center w-full justify-center">
-                                {connected && (
-                                    <div className={`p-1 sm:p-2 md:p-3 rounded-full ${heartIconBoxBg} transition-all duration-300 ${isBeating ? 'scale-110' : 'scale-100'}`}
-                                        style={{ marginRight: '1rem' }}>
-                                        <Heart
-                                            className={`${secondaryAccent} ${isBeating ? 'scale-110' : 'scale-100'} transition-all duration-200 w-5 h-5 sm:w-6 sm:h-6 md:w-7 md:h-7 lg:w-8 lg:h-8`}
-                                            strokeWidth={1.5}
-                                            fill={isBeating ? "currentColor" : "none"}
-                                        />
-                                    </div>
-                                )}
-
-                                <div className="flex flex-col justify-center">
-                                    <h2 className={`text-sm sm:text-base md:text-lg lg:text-xl font-semibold ${textPrimary} leading-tight`}>
-                                        Heart Activity
-                                    </h2>
-                                    <p className={`text-xs sm:text-sm md:text-base ${textSecondary} leading-tight`}>
-                                        Electrocardiogram (ECG)
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* ECG Row 2: BPM + HRV Info - Clean & Spacious */}
-                        <div className={`${cardBg} rounded-xl border transition-colors duration-300 h-2/5 min-h-0 overflow-hidden flex flex-col`} style={{ padding: '0.3rem' }}>
-                            {/* ── Top Section: Heart Rate Stats ── */}
-                            <div className="grid grid-cols-5 gap-2  flex-shrink-0 mb-3 " style={{ padding: '2px' }}>
-                                {/* Current BPM - takes 2 columns */}
-                                <div className="col-span-2 flex flex-col justify-center pr-1 sm:pr-2 md:pr-3">
-                                    <div className="flex items-baseline gap-2">
-                                        <span
-                                            ref={currentRef}
-                                            className={`text-lg sm:text-xl md:text-2xl lg:text-3xl xl:text-4xl font-bold  ${secondaryAccent} leading-none`}
-                                        >
-                                            --
-                                        </span>
-                                        <span className={`text-md sm:text-sm md:text-md lg:text-lg ${labelText} leading-none`}>
-                                            BPM
-                                        </span>
-                                    </div>
-                                </div>
-
-                                {/* Stats cards - takes 3 columns */}
-                                <div className="col-span-3 grid grid-cols-3 gap-1 sm:gap-2 md:gap-3">
-                                    {/* Low stat */}
-                                    <div className="flex flex-col items-center justify-center p-1 sm:p-2">
-                                        <span className={`text-sm   ${labelText} mb-1 sm:mb-2 leading-none`}>
-                                            LOW
-                                        </span>
-                                        <div className="flex items-baseline gap-1">
-                                            <span
-                                                ref={lowRef}
-                                                className={`text-xs sm:text-sm md:text-base lg:text-lg font-semibold ${textPrimary} leading-none`}
-                                            >
-                                                --
-                                            </span>
-                                            <span className={`text-sm sm:text-sm md:text-lg  ${labelText} mb-1 sm:mb-2 leading-none`}>
-                                                BPM
-                                            </span>
-                                        </div>
-                                    </div>
-
-                                    {/* Avg stat */}
-                                    <div className="flex flex-col items-center justify-center p-1 sm:p-2">
-                                        <span className={`text-sm  ${labelText} mb-1 sm:mb-2 leading-none`}>
-                                            AVG
-                                        </span>
-                                        <div className="flex items-baseline gap-1">
-                                            <span
-                                                ref={avgRef}
-                                                className={`text-xs sm:text-sm md:text-base lg:text-lg font-semibold ${textPrimary} leading-none`}
-                                            >
-                                                --
-                                            </span>
-                                            <span className={`text-sm sm:text-lg md:text-lg ${labelText} mb-1 sm:mb-2 leading-none`}>
-                                                BPM
-                                            </span>
-                                        </div>
-                                    </div>
-
-                                    {/* High stat */}
-                                    <div className="flex flex-col items-center justify-center p-1 sm:p-2">
-                                        <span className={`text-sm s ${labelText} mb-1 sm:mb-2 leading-none`}>
-                                            HIGH
-                                        </span>
-                                        <div className="flex items-baseline gap-1">
-                                            <span
-                                                ref={highRef}
-                                                className={`text-lg sm:text-sm md:text-base lg:text-lg font-semibold ${textPrimary} leading-none`}
-                                            >
-                                                --
-                                            </span>
-                                            <span className={`text-lg sm:text-xs md:text-lg ${labelText} mb-1 sm:mb-2 leading-none`}>
-                                                BPM
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            {/* ── HRV Plot Section ── */}
-                            <div className="flex-1 min-h-0 overflow-hidden w-full rounded-xl 
-                            "style={{ padding: '0.2rem ' }}
-                            >
-                                <HRVPlotCanvas
-                                    ref={hrvplotRef}
-                                    numPoints={2000}
-                                    color={darkMode ? '#f59e0b' : '#d97706'}
-                                    darkMode={darkMode}
-                                />
-                            </div>
-                            {/* ── HRV Stats Section - Smaller ── */}
-                            <div className="grid grid-cols-4 gap-1 sm:gap-2 flex-shrink-0 mb-3" style={{ marginBottom: "1px" }}>
-
-                                <div className={`flex flex-col items-center ${statCardBg} rounded-xl`} style={{ padding: '0.2rem ' }}>
-                                    <span className={`text-xs ${labelText} mb-1`} style={{ fontSize: '16px' }}>
-                                        LOW HRV
-                                    </span>
-                                    <div className="flex items-baseline gap-1">
-                                        <span
-                                            ref={hrvLowRef}
-                                            className={`text-sm font-semibold ${textPrimary}`}
-                                        >
-                                            --
-                                        </span>
-                                        <span className={`ml-1 ${labelText}`} style={{ fontSize: '16px' }}>
-                                            ms
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <div className={`flex flex-col items-center ${statCardBg} rounded-lg`} style={{ padding: '0.2rem ' }}>
-                                    <span className={`text-xs ${labelText} mb-1`} style={{ fontSize: '16px' }}>
-                                        AVG HRV
-                                    </span>
-                                    <div className="flex items-baseline gap-1">
-                                        <span
-                                            ref={hrvAvgRef}
-                                            className={`text-sm font-semibold ${primaryAccent}`}
-                                        >
-                                            --
-                                        </span>
-                                        <span className={`ml-1 ${labelText}`} style={{ fontSize: '16px' }}>
-                                            ms
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <div className={`flex flex-col items-center ${statCardBg} rounded-lg`} style={{ padding: '0.2rem ' }}>
-                                    <span className={`text-xs ${labelText} mb-1`} style={{ fontSize: '16px' }}>
-                                        HIGH HRV
-                                    </span>
-                                    <div className="flex items-baseline gap-1">
-                                        <span
-                                            ref={hrvHighRef}
-                                            className={`text-lg font-semibold ${textPrimary}`}
-                                        >
-                                            --
-                                        </span>
-                                        <span className={`ml-1 ${labelText}`} style={{ fontSize: '16px' }}>
-                                            ms
-                                        </span>
-                                    </div>
-                                </div>
-                                <div className={`flex flex-col items-center ${darkMode ? "bg-zinc-700" : "bg-stone-200"
-                                    } rounded-lg`} style={{ padding: '0.2rem ' }}>
-                                    <span className={`text-xs ${primaryAccent} mb-1`} style={{ fontSize: '16px' }}>
-                                        State
-                                    </span>
-                                    <div className="flex items-baseline gap-1">
-                                        <div className="flex items-center" style={{ transform: 'scale(0.8)' }}>
-                                            <StateIndicator state={displayState} />
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* ECG Chart - Remaining height */}
-                        <div className={`flex-1 min-h-0 rounded-xl overflow-hidden p-1 sm:p-2 md:p-3 transition-colors duration-300  ${darkMode ? 'bg-zinc-800/90' : 'bg-white'}`}>
-                            <WebglPlotCanvas
-                                ref={canvasecgRef}
-                                channels={[2]} // ECG Channel 2
-                                colors={{ 2: CHANNEL_COLORS.ch2 }}
-                                gridnumber={100}
-                            />
-                        </div>
-                    </div>
+                    </section>
                 </div>
+
+                {renderHemisphere({
+                    title: "Right hemisphere",
+                    side: "right",
+                    code: "CH1",
+                    color: CHANNEL_COLORS.ch1,
+                    data: radarDataCh1Ref.current,
+                    canvasRef: canvaseeg2Ref,
+                    channel: 1,
+                })}
             </main>
 
-            {/* Footer - Fixed height */}
-            <footer className={`h-[4%] py-1 ${darkMode ? "bg-zinc-900/90 border-t border-amber-900/20" : "bg-white/90 backdrop-blur-sm border-t border-amber-100"} 
-                transition-colors duration-300 z-10 flex-shrink-0`}
-                style={{ paddingLeft: '0.3125rem', paddingRight: '0.3125rem' }}>
-                <div className="w-full h-full flex flex-col sm:flex-row justify-between items-center" style={{ paddingLeft: '1.25rem', paddingRight: '1.25rem' }}>
-                    <div className={`${textSecondary} text-xs sm:text-sm md:text-base mb-1 sm:mb-0`}>
-                        <span className="font-medium">CortEX</span> | &copy; {new Date().getFullYear()}{" "}
-                        <Link href="https://upsidedownlabs.tech/" target="_blank">
+            {/* Footer: daily wisdom on the left, links on the right */}
+            <footer className="flex flex-none items-center justify-between gap-card hairline-t border-divider px-page py-inner text-label text-ink-muted">
+                <div className="min-w-0 flex-1">
+                    <QuoteCard refreshInterval={9000} />
+                </div>
+                <nav className="flex items-center gap-card whitespace-nowrap">
+                    <span>
+                        CortEX | &copy; {new Date().getFullYear()}{" "}
+                        <Link className="underline-offset-4 hover:underline" href="https://upsidedownlabs.tech/" target="_blank" rel="noopener noreferrer">
                             Upside Down Labs
                         </Link>
-                    </div>
-
-                    {/* Optional: Add additional footer content on larger screens */}
-                    <nav className={`sm:ml-auto flex gap-4 sm:gap-6 ${textSecondary} `}>
-                        <Link
-                            className="text-sm hover:underline underline-offset-4"
-                            target="_blank"
-                            href="https://docs.upsidedownlabs.tech/guides/index.html"
-                        >
-                            Guides
-                        </Link>
-                        <Link
-                            className="text-sm hover:underline underline-offset-4"
-                            href="https://linktr.ee/Upside_Down_Labs_Stores"
-                            target="_blank"
-                        >
-                            Stores
-                        </Link>
-                    </nav>
-                </div>
+                    </span>
+                    <Link
+                        className="underline-offset-4 hover:underline"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        href="https://docs.upsidedownlabs.tech/guides/index.html"
+                    >
+                        Guides
+                    </Link>
+                    <Link
+                        className="underline-offset-4 hover:underline"
+                        href="https://www.upsidedownlabs.in/shop"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        Store
+                    </Link>
+                </nav>
             </footer>
         </div>
     );

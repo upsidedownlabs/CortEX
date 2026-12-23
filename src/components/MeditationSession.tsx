@@ -2,8 +2,10 @@
 "use client";
 
 import { useState, useRef, useEffect } from 'react';
+import { Minus, TrendingDown, TrendingUp } from 'lucide-react';
 import { exportToPDF, SessionResultsType } from './SessionExport/exportToPDF';
 import { DurationSelector } from './DurationSelector';
+import type { SessionTrend } from './SessionResultsModal';
 
 export const MeditationSession = ({
     onStartSession,
@@ -106,6 +108,7 @@ export const MeditationSession = ({
         goodMeditationPct: string;
         averageHRV: number;      // ✅ add this
         averageBPM: number;      // ✅ and this
+        trends: SessionTrend[];
     }) => React.ReactNode;
 }) => {
     const [isMeditating, setIsMeditating] = useState(false);
@@ -113,8 +116,6 @@ export const MeditationSession = ({
     const [timeLeft, setTimeLeft] = useState(0);
     const sessionStartTime = useRef<number | null>(null);
     const selectedGoalRef = useRef<string>('meditation');
-    const buttonbg = darkMode ? "bg-amber-300" : "bg-amber-600";
-    const durationbtnBg = darkMode ? "bg-zinc-700/50" : "bg-stone-100/80";
 
     // Add this ref at the top with other refs
     const sessionSavedRef = useRef<boolean>(false);
@@ -322,8 +323,6 @@ export const MeditationSession = ({
 
     const progressPercentage = isMeditating ? ((duration * 60 - timeLeft) / (duration * 60)) * 100 : 0;
 
-    const textPrimary = darkMode ? "text-stone-100" : "text-stone-800";
-    const accent = darkMode ? "text-blue-400" : "text-blue-600";
 
     const downloadSessionResults = (format: 'json' | 'csv' | 'pdf') => {
         if (!sessionResults) return;
@@ -606,7 +605,7 @@ export const MeditationSession = ({
 
     // Function to get improvement percentage for display
     const getImprovementText = (value: number, type: 'percentage' | 'score' = 'percentage') => {
-        if (Math.abs(value) < 0.1) return { text: "Stable", icon: "➖", color: "text-blue-500" };
+        if (Math.abs(value) < 0.1) return { text: "Stable", icon: Minus, color: "text-blue-600 dark:text-blue-400" };
 
         const isPositive = value > 0;
         const absValue = Math.abs(value);
@@ -616,114 +615,87 @@ export const MeditationSession = ({
 
         return {
             text,
-            icon: isPositive ? "📈" : "📉",
-            color: isPositive ? "text-green-500" : "text-red-500"
+            icon: isPositive ? TrendingUp : TrendingDown,
+            color: isPositive ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"
         };
     };
 
+    const trends = sessionResults ? getProgressTrends() : null;
+    const trendItems: SessionTrend[] = trends
+        ? ([
+            ['Meditation', getImprovementText(trends.goodMeditation)],
+            ['Focus', getImprovementText(trends.focusScore, 'score')],
+            ['Alpha', getImprovementText(trends.alpha * 100)],
+            ['Theta', getImprovementText(trends.theta * 100)],
+        ] as [string, ReturnType<typeof getImprovementText>][]).map(([label, t]) => ({ label, text: t.text, color: t.color, Icon: t.icon }))
+        : [];
+
+    // Share of the session completed, drawn as a thin bar under the clock.
+    const progress = sessionResults ? 1 : isMeditating ? progressPercentage / 100 : 0;
+    const clockText = isMeditating
+        ? `${String(Math.floor(timeLeft / 60)).padStart(2, '0')}:${String(timeLeft % 60).padStart(2, '0')}`
+        : sessionResults
+            ? '00:00'
+            : `${String(duration).padStart(2, '0')}:00`;
+    const hintText = timeLeft > 0 ? 'No early stopping: ends at 00:00' : 'Session completed!';
+
+    // One primary action that changes with the session state.
+    const primary = isMeditating
+        ? { label: timeLeft > 0 ? 'In progress' : 'End session', onClick: stopMeditation, disabled: timeLeft > 0 }
+        : sessionResults
+            ? { label: 'View results', onClick: () => setShowResults(true), disabled: false }
+            : { label: 'Begin session', onClick: startMeditation, disabled: !connected };
+
     return (
-        <div className="h-full w-full min-h-0 overflow-hidden relative flex flex-col">
-            {!isMeditating ? (
-                !sessionResults ? (
-                    // Start Session UI - Responsive container
-                    <div className="flex-1 flex flex-col p-2 sm:p-3 md:p-4 space-y-3 sm:space-y-4 animate-in fade-in duration-300">
-                        {/* Main Content - Uses remaining space */}
-                        <div className="flex-1 flex flex-col justify-center items-center space-y-4 sm:space-y-6 md:space-y-8 min-h-0">
-                            {/* Duration Selection - Now using modular component */}
-                            <DurationSelector
-                                selectedDuration={duration}
-                                onDurationChange={setDuration}
-                                disabled={!connected}
-                                darkMode={darkMode}
-                            />
-                        </div>
+        // Two columns that both span the card from its top padding to its bottom padding.
+        // Left: title at the top, progress line at the bottom, clock centred between them.
+        // Right: length selector and main button, centred on the card, so their top and bottom
+        // edges line up with the title and the progress line.
+        // Fixed shares of the card (6 : 5), so both columns keep the same proportions at any window size.
+        <div className="grid w-full grid-cols-[6fr_5fr] gap-x-card">
+            <div className="flex min-w-0 flex-col justify-between gap-inner">
+                <h2 className="flex-none title-trim whitespace-nowrap font-display text-xl font-medium leading-none">Meditation session</h2>
+                <div className="flex h-clock flex-none items-center justify-center pt-optical font-display text-clock font-medium leading-none tracking-tight">{clockText}</div>
+                <div
+                    role="progressbar"
+                    aria-label="Session progress"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.round(progress * 100)}
+                    className="h-1.5 w-full flex-none overflow-hidden rounded-full bg-track"
+                >
+                    <div
+                        className="h-full rounded-full bg-brand transition-[width] duration-1000 ease-linear"
+                        style={{ width: `${progress * 100}%` }}
+                    />
+                </div>
+            </div>
 
-                        <div className="flex justify-center pt-2 pb-4 sm:pb-2 px-2" style={{ paddingBottom: '0.75rem' }}>
-                            <button
-                                disabled={!connected}
-                                onClick={startMeditation}
-                                className={`min-w-[120px] max-w-[160px] w-auto px-10 py-2 sm:px-5 sm:py-2.5 md:px-6 md:py-3 text-xs sm:text-sm md:text-base
-        rounded-md font-semibold transition-all duration-300 flex items-center justify-center gap-2 whitespace-nowrap transform  cursor-pointer
-        ${darkMode
-                                        ? "bg-amber-300 text-zinc-800/90"
-                                        : "bg-amber-600 text-white/90"
-                                    }
-        ${buttonbg}
-        ${!connected ? 'bg-[#E4967E] opacity-50 text-white cursor-not-allowed' : ''}
-    `}
-                                style={{ padding: "0.3rem" }}
-                            >
-                                <span className="relative z-10 truncate font-bold">Begin Session</span>
-                            </button>
-                        </div>
-
+            <div className="flex min-w-0 flex-col justify-center gap-inner">
+                {/* One fixed-size slot: length selector, session hint or result actions share the same space, so the card never changes size. */}
+                <div className="grid min-w-0">
+                    <div className={`col-start-1 row-start-1 ${isMeditating || sessionResults ? 'invisible' : ''}`}>
+                        <DurationSelector
+                            selectedDuration={duration}
+                            onDurationChange={setDuration}
+                            disabled={!connected || isMeditating || !!sessionResults}
+                            darkMode={darkMode}
+                        />
                     </div>
-                ) : (
-                    // Enhanced Session Results UI with Progress Tracking
-                    <div className="flex-1 flex flex-col animate-in fade-in duration-500 p-2 sm:p-3 md:p-4 space-y-2 sm:space-y-3 md:space-y-4">
-                        {/* Results Header with Progress Stats */}
-                        <div className="text-center space-y-2 sm:space-y-3 flex-shrink-0">
-
-
-                            {/* Progress Stats */}
-                            {(() => {
-                                const stats = getSessionStats();
-                                const trends = getProgressTrends();
-
-                                return (
-                                    <div className="space-y-2">
-
-                                        {/* Trend Analysis */}
-                                        {trends && (
-                                            <div className="bg-opacity-50 rounded-lg p-3 space-y-2"
-                                                style={{ backgroundColor: darkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)' }}>
-                                                <div className={`text-xs font-semibold ${textPrimary}`}>Recent Progress Trends:</div>
-                                                <div className="grid grid-cols-2 gap-2 text-xs">
-                                                    {(() => {
-                                                        const meditationImprovement = getImprovementText(trends.goodMeditation);
-                                                        const focusImprovement = getImprovementText(trends.focusScore, 'score');
-                                                        const alphaImprovement = getImprovementText(trends.alpha * 100);
-                                                        const thetaImprovement = getImprovementText(trends.theta * 100);
-
-                                                        return (
-                                                            <>
-                                                                <div className="flex items-center justify-between">
-                                                                    <span>🧘 Meditation:</span>
-                                                                    <span className={`flex items-center gap-1 ${meditationImprovement.color}`}>
-                                                                        {meditationImprovement.icon} {meditationImprovement.text}
-                                                                    </span>
-                                                                </div>
-                                                                <div className="flex items-center justify-between">
-                                                                    <span>🎯 Focus:</span>
-                                                                    <span className={`flex items-center gap-1 ${focusImprovement.color}`}>
-                                                                        {focusImprovement.icon} {focusImprovement.text}
-                                                                    </span>
-                                                                </div>
-                                                                <div className="flex items-center justify-between">
-                                                                    <span>🌊 Alpha:</span>
-                                                                    <span className={`flex items-center gap-1 ${alphaImprovement.color}`}>
-                                                                        {alphaImprovement.icon} {alphaImprovement.text}
-                                                                    </span>
-                                                                </div>
-                                                                <div className="flex items-center justify-between">
-                                                                    <span>🎵 Theta:</span>
-                                                                    <span className={`flex items-center gap-1 ${thetaImprovement.color}`}>
-                                                                        {thetaImprovement.icon} {thetaImprovement.text}
-                                                                    </span>
-                                                                </div>
-                                                            </>
-                                                        );
-                                                    })()}
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-                                );
-                            })()}
+                    {isMeditating && (
+                        <div role="status" className="col-start-1 row-start-1 flex items-center justify-center overflow-hidden text-center text-label leading-tight text-ink-muted">
+                            {hintText}
                         </div>
-
-                        {/* Results Content - Takes remaining space with scroll */}
-                        <div className="flex-1 min-h-0 overflow-y-auto">
+                    )}
+                    {sessionResults && !isMeditating && (
+                        <div className="col-start-1 row-start-1 flex rounded-full hairline border-edge-strong bg-chip p-optical">
+                            <button
+                                type="button"
+                                onClick={() => downloadSessionResults('pdf')}
+                                className="min-h-control min-w-0 flex-auto cursor-pointer whitespace-nowrap rounded-full px-1 text-label font-semibold text-ink hover:bg-panel"
+                            >
+                                Save PDF
+                            </button>
                             {renderSessionResults && renderSessionResults({
                                 dominantBands: sessionResults.dominantBands,
                                 mostFrequent: sessionResults.mostFrequent,
@@ -736,131 +708,24 @@ export const MeditationSession = ({
                                 goodMeditationPct: sessionResults.goodMeditationPct,
                                 averageHRV: sessionResults.averageHRV,
                                 averageBPM: sessionResults.averageBPM,
+                                trends: trendItems,
                             })}
                         </div>
-
-                        {/* Enhanced Action Buttons with Progress Tracking */}
-                        <div className="flex flex-col sm:flex-row justify-center items-center space-y-2 sm:space-y-0 sm:space-x-3 gap-2 sm:gap-3" style={{ paddingBottom: '0.75rem', padding: '0.75rem' }}>
-                            <button
-                                onClick={() => setShowResults(true)}
-                                className={`min-w-[120px] max-w-[180px] w-auto px-10 py-2 sm:px-5 sm:py-2.5 md:px-6 md:py-3 text-xs sm:text-sm md:text-base
-        rounded-md transition-all duration-300 flex items-center justify-center gap-2 whitespace-nowrap transform hover:scale-105
-        ${darkMode ? "bg-amber-300 text-zinc-800/90" : "bg-amber-600 text-white/90"} cursor-pointer
-        ${buttonbg}`}
-                                style={{ padding: "0.3rem" }}
-                            >
-                                <span className="relative z-10 truncate font-medium">View Results</span>
-                            </button>
-
-                            <button
-                                onClick={() => downloadSessionResults('pdf')}
-                                className={`min-w-[130px] max-w-[180px] w-auto px-10 py-2 sm:px-5 sm:py-2.5 md:px-6 md:py-3 text-xs sm:text-sm md:text-base
-        rounded-md transition-all duration-300 flex items-center justify-center gap-2 whitespace-nowrap transform hover:scale-105
-        ${darkMode ? "bg-amber-300 text-zinc-800/90" : "bg-amber-600 text-white/90"} cursor-pointer
-        ${buttonbg}`}
-                                style={{ padding: "0.3rem" }}
-                            >
-                                <span className="relative z-10 truncate font-medium">Download PDF</span>
-                            </button>
-                        </div>
-                    </div>
-                )
-            ) : (
-                // Active Meditation UI - Modified to allow ending anytime
-                <div className="flex-1 flex flex-col justify-center items-center text-center animate-in fade-in duration-300 p-2 sm:p-3 md:p-4 space-y-3 sm:space-y-4 md:space-y-5">
-                    {/* Responsive Timer Circle */}
-
-                    <div className="relative w-full h-full mx-auto">
-
-                        {/* Responsive Timer Display */}
-                        <div className="absolute inset-0 flex items-center justify-center p-4">
-                            <div
-                                className="text-center"
-                                style={{ color: darkMode ? "#fcd34d" : "#d97706" }}
-                            >
-                                <div className="text-lg sm:text-lg md:text-lg lg:text-2xl font-bold font-mono leading-tight">
-                                    {Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')}
-                                </div>
-                                <div className="text-md md:text-lg opacity-70 mt-1">
-                                    remaining
-                                </div>
-                            </div>
-                        </div>
-                        {/* Enhanced Progress Circle - Responsive stroke */}
-                        {window.devicePixelRatio <= 1.25 && window.devicePixelRatio >= 0.80 && (
-                            <svg
-                                className="absolute inset-0 w-full h-full transform -rotate-90"
-                                viewBox="0 0 100 100"
-                                style={{
-                                    minWidth: '60px',
-                                    minHeight: '60px',
-                                    maxWidth: '400px',
-                                    maxHeight: '400px',
-                                    width: '100%',
-                                    height: '100%',
-                                }}
-                            >
-                                <circle
-                                    cx="50"
-                                    cy="50"
-                                    r="38"
-                                    stroke={darkMode ? "#fcd34d" : "#d97706"}
-                                    strokeWidth={
-                                        window.innerWidth < 400 ? "2"
-                                            : window.innerWidth < 800 ? "3"
-                                                : window.innerWidth < 1200 ? "4"
-                                                    : "5"
-                                    }
-                                    fill="none"
-                                    strokeDasharray={Math.PI * 2 * 38}
-                                    strokeDashoffset={Math.PI * 2 * 38 * (1 - progressPercentage / 100)}
-                                    className="transition-all duration-1000 ease-linear"
-                                    strokeLinecap="round"
-                                />
-                            </svg>
-                        )}
-                    </div>
-
-                    {/* Modified End Session Button - Only enabled when timer reaches zero */}
-                    <button
-                        onClick={stopMeditation}
-                        disabled={timeLeft > 0}
-                        className={`min-w-[120px] max-w-[160px] w-auto px-4 py-2 sm:px-5 sm:py-2.5 md:px-6 md:py-3 text-xs sm:text-sm md:text-base 
-                        rounded-xl transition-all duration-300 flex items-center justify-center gap-2 whitespace-nowrap shadow-sm transform 
-                        ${timeLeft > 0
-                                ? 'bg-gray-200 text-gray-900 cursor-not-allowed opacity-90'
-                                : `${buttonbg} text-black cursor-pointer hover:scale-105`
-                            }`}
-                        style={{ marginBottom: '0.75rem' }}
-                    >
-                        <svg className="w-4 h-4 sm:w-5 sm:h-5 relative z-10 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 10h6v4H9z" />
-                        </svg>
-                        <span className="relative z-10 truncate">
-                            {timeLeft > 0 ? 'Session in Progress' : 'End Session'}
-                        </span>
-                    </button>
-
-                    {/* Modified status message */}
-                    <div className={`text-xs text-center mt-2 ${darkMode ? "text-zinc-400" : "text-zinc-600"}`}>
-                        {timeLeft > 0 ? "No early stopping allowed" : "Session completed!"}
-                    </div>
+                    )}
                 </div>
-            )}
 
-            <style>{`
-                @keyframes breathe {
-                    0%, 100% { 
-                        transform: scale(1); 
-                        opacity: 0.8;
-                    }
-                    50% { 
-                        transform: scale(1.05); 
-                        opacity: 0.4; 
-                    }
-                }
-            `}</style>
+                <button
+                    type="button"
+                    onClick={primary.onClick}
+                    disabled={primary.disabled}
+                    title={!connected && !isMeditating && !sessionResults ? 'Connect your device to begin' : undefined}
+                    className={`h-button w-full flex-none whitespace-nowrap rounded-full hairline px-6 text-body font-bold ${primary.disabled
+                        ? 'cursor-not-allowed border-edge-strong bg-chip text-ink-muted'
+                        : 'cursor-pointer border-btn bg-btn text-btn-fg hover:opacity-90'}`}
+                >
+                    {primary.label}
+                </button>
+            </div>
         </div>
     );
 };

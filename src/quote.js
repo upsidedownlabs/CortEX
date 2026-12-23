@@ -1,6 +1,6 @@
 // quotes.js - Health, Fitness, and Wellness Quotes Collection
 
-export const healthQuotes = [
+const healthQuotes = [
   // Fitness Quotes
   {
     text: "The groundwork for all happiness is good health.",
@@ -120,19 +120,4 @@ export const healthQuotes = [
 export const getRandomQuote = () => {
   const randomIndex = Math.floor(Math.random() * healthQuotes.length);
   return healthQuotes[randomIndex];
-};
-
-export const getQuotesByCategory = (category) => {
-  return healthQuotes.filter(quote => quote.category === category);
-};
-
-export const getRandomQuoteByCategory = (category) => {
-  const categoryQuotes = getQuotesByCategory(category);
-  if (categoryQuotes.length === 0) return null;
-  const randomIndex = Math.floor(Math.random() * categoryQuotes.length);
-  return categoryQuotes[randomIndex];
-};
-
-export const getAllCategories = () => {
-  return [...new Set(healthQuotes.map(quote => quote.category))];
 };

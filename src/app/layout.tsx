@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter, Poppins } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Inter for body text and labels, Poppins for headings and big numbers.
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const poppins = Poppins({
+  variable: "--font-poppins",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
 });
 
 export const metadata: Metadata = {
@@ -23,16 +26,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="h-full">
+    // Dark is the default theme; the app removes the `dark` class on load if the user saved
+    // light mode. suppressHydrationWarning covers that client-side class change.
+    // The font variables go on <html>: Tailwind defines --font-sans on :root, and a CSS variable
+    // resolves where it is defined, so --font-inter must already exist there.
+    <html lang="en" className={`${inter.variable} ${poppins.variable} dark h-full`} suppressHydrationWarning>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
       </head>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased h-full min-h-screen bg-gray-50 dark:bg-gray-900 overflow-x-hidden`}
-      >
-        <div className="min-h-screen w-full max-w-full">
-          {children}
-        </div>
+      <body className="font-sans antialiased h-full bg-app text-ink">
+        {children}
       </body>
     </html>
   );

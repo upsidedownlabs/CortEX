@@ -1,39 +1,40 @@
 "use client";
 // components/StateIndicator.tsx
 import React from "react";
- 
+import { Annoyed, Brain, Frown, Hourglass, Laugh, Meh, Smile } from "lucide-react";
+
 const icons = {
-  stressed: "😰",
-  relaxed: "😌",
-  happy: "😄",
-  focused: "🧠",
-  neutral: "😐",
-  mild_stress: "😟",
-  no_data: "⏳"
+  stressed: Frown,
+  relaxed: Smile,
+  happy: Laugh,
+  focused: Brain,
+  neutral: Meh,
+  mild_stress: Annoyed,
+  no_data: Hourglass
 };
 
+// Every colour has a darker light-theme shade and a lighter dark-theme shade so the label
+// stays readable on both panel backgrounds.
 const colors = {
-  stressed: " text-red-500",
-  relaxed: " text-blue-500",
-  happy: " text-green-500",
-  focused: " text-yellow-500",
-  neutral: " text-cyan-500",
-  mild_stress: " text-orange-500",
-  no_data: " text-white animate-pulse"
+  stressed: "text-red-600 dark:text-red-400",
+  relaxed: "text-blue-600 dark:text-blue-400",
+  happy: "text-green-700 dark:text-green-400",
+  focused: "text-yellow-700 dark:text-yellow-400",
+  neutral: "text-cyan-700 dark:text-cyan-400",
+  mild_stress: "text-orange-700 dark:text-orange-400",
+  no_data: "text-ink-muted animate-pulse"
 };
 
 export type State = keyof typeof icons;
 
 export function StateIndicator({ state }: { state: State }) {
   const displayText = state === "no_data" ? "Analyzing..." : state.replace("_", " ");
-  
+  const Icon = icons[state];
+
   return (
-    <div className={`px-2 rounded-lg flex items-center space-x-2 ${colors[state]}`}>
-      <span className="">{icons[state]}</span>
-      <span className="font-semibold capitalize text-[0.5em] sm:text-[0.6em] md:text-[0.8em] ">
-  {displayText}
-</span>
+    <div className={`inline-flex items-center gap-1.5 whitespace-nowrap h-title rounded-full bg-chip px-3 ${colors[state]}`}>
+      <Icon className="h-4 w-4 flex-none" strokeWidth={2} aria-hidden="true" />
+      <span className="text-label font-bold capitalize">{displayText}</span>
     </div>
   );
 }
-

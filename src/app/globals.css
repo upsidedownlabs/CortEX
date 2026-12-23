@@ -1,47 +1,255 @@
 @import "tailwindcss";
 
+/* Dark mode is driven by a `dark` class on <html>, toggled from the app header,
+   so every `dark:` utility follows the in-app switch (not the OS setting). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ------------------------------------------------------------------
+   Fluid scale: the single source of truth for responsiveness.
+
+   1rem is defined as 1/80 of the window width or 1/45 of its height
+   (a 16:9 reference screen), whichever is smaller. Every size in the app is
+   written in rem, so the whole UI scales as one piece:
+     - it looks identical on every screen size and resolution,
+     - browser zoom changes the window size and the scale together, so zoom
+       does not change the layout either,
+     - the layout always fits, so the page never needs to scroll.
+   Portrait screens use a taller reference (46 x 80) with a stacked layout.
+   The second declaration in each pair uses dynamic viewport units (mobile
+   browser bars); browsers without them keep the first one.
+   ------------------------------------------------------------------ */
+/* Height of the reference screen in rem (see the 1/45 above). Taller windows have more than this, and
+   layout that wants to use the extra height measures it as 100dvh - var(--ref-h). */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ref-h: 45rem;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+html {
+  font-size: min(calc(100vw / 80), calc(100vh / 45));
+  font-size: min(calc(100dvw / 80), calc(100dvh / 45));
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@media (orientation: portrait) {
+  html {
+    font-size: min(calc(100vw / 46), calc(100vh / 80));
+    font-size: min(calc(100dvw / 46), calc(100dvh / 80));
   }
-}
-
-* {
-  box-sizing: border-box;
-  padding: 0;
-  margin: 0;
 }
 
 html,
 body {
-  max-width: 100vw;
-  overflow-x: hidden;
+  height: 100%;
+  overflow: hidden;
 }
 
+/* Design tokens ("Midnight"). Light values are the base; `.dark` overrides them.
+   Three depth levels in both themes: app (page) < panel (cards) > chip (plot wells, tiles, selectors).
+   In dark mode the wells sit a step below the card, like a scope screen, so the traces stay bright;
+   the step matches the light theme's, so both themes separate their surfaces equally.
+   The brand keeps one hue in both themes; only its lightness changes. */
+:root {
+  --app: #f3f5f9;
+  --panel: #ffffff;
+  --edge: #e1e6ee;
+  --edge-strong: #c2cbd8;
+  --divider: #d2d9e3;         /* page divider line, between edge and edge-strong */
+  --ink: #0b1220;
+  --ink-muted: #4a5669;
+  --brand: #c2650a;
+  --brand-fg: #ffffff;
+  --brand-ink: #a65607; /* brand as text: a deeper shade of the same hue, readable on tiles */
+  --btn: #0f172a;
+  --btn-fg: #f8fafc;
+  --chip: #eef2f7;
+  --ok: #15803d;
+  --track: #e1e6ee;
+  --tick: #cbd5e1;
+  --hero: #ffffff;
+  /* Signals: the same hues in both themes, deeper on light and brighter on dark. */
+  --sig-eeg-l: #c2700f;
+  --sig-eeg-r: #2f72bf;
+  --sig-ecg: #d0414a;
+  --sig-hrv: #178a49;
+  --plot-grid: #7a8699; /* radar grid */
+  --plot-axis: var(--ink-muted); /* radar band labels */
+  /* Grid behind the live plots (plotGrid.ts): minor line spacing; every 5th line is major. */
+  --plot-grid-x: 0.1125rem;
+  --plot-grid-y: 0.285rem;
+  --plot-gridline: #808080;
+  --card-shadow: 0 0.0625rem 0.125rem rgba(15, 23, 42, 0.05), 0 0.625rem 1.75rem rgba(15, 23, 42, 0.05);
+  color-scheme: light;
+}
+
+.dark {
+  --app: #0f182a;
+  --panel: #152035;
+  --edge: #26334b;
+  --edge-strong: #36455e;
+  --divider: var(--edge);
+  --ink: #f1f5f9;
+  --ink-muted: #a2b2c7;
+  --brand: #f5a63a;
+  --brand-fg: #0f172a;
+  --brand-ink: #f5a63a;
+  --btn: #e6ebf2;
+  --btn-fg: #0b1220;
+  --chip: #0e1729;
+  --ok: #4ade80;
+  --track: #26334b;
+  --tick: #334155;
+  --hero: #152035;
+  --sig-eeg-l: #f2a541;
+  --sig-eeg-r: #68adf2;
+  --sig-ecg: #f47379;
+  --sig-hrv: #3dcb80;
+  --plot-grid: #7d8ca3;
+  --card-shadow: 0 0.0625rem 0.125rem rgba(0, 0, 0, 0.4), 0 0.625rem 1.75rem rgba(0, 0, 0, 0.3);
+  color-scheme: dark;
+}
+
+@theme inline {
+  /* App tokens: bg-app, bg-panel, border-edge, text-ink, text-ink-muted, bg-brand, ... */
+  --color-app: var(--app);
+  --color-panel: var(--panel);
+  --color-edge: var(--edge);
+  --color-edge-strong: var(--edge-strong);
+  --color-divider: var(--divider);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-brand: var(--brand);
+  --color-brand-fg: var(--brand-fg);
+  --color-brand-ink: var(--brand-ink);
+  --color-btn: var(--btn);
+  --color-btn-fg: var(--btn-fg);
+  --color-chip: var(--chip);
+  --color-track: var(--track);
+  --color-ok: var(--ok);
+  --color-sig-eeg-l: var(--sig-eeg-l);
+  --color-sig-eeg-r: var(--sig-eeg-r);
+  --color-sig-ecg: var(--sig-ecg);
+  --color-sig-hrv: var(--sig-hrv);
+  --shadow-card: var(--card-shadow);
+
+  /* shadcn/ui tokens used by src/components/ui/* (previously undefined) */
+  --color-background: var(--app);
+  --color-foreground: var(--ink);
+  --color-card: var(--panel);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--panel);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--btn);
+  --color-primary-foreground: var(--btn-fg);
+  --color-secondary: var(--chip);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--chip);
+  --color-muted-foreground: var(--ink-muted);
+  --color-accent: var(--chip);
+  --color-accent-foreground: var(--ink);
+  --color-destructive: #dc2626;
+  --color-destructive-foreground: #ffffff;
+  --color-border: var(--edge);
+  --color-input: var(--edge);
+  --color-ring: var(--brand);
+
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-poppins), system-ui, sans-serif;
+}
+
+/* Tailwind's built-in shadow sizes are written in px; redefine them in rem so they
+   scale with everything else. */
+@theme {
+  /* Spacing scale: the only spacing values the layout uses (classes: gap-inner, p-card, px-page ...).
+     tight  - between a title and its label, between icons
+     inner  - between items inside a card, around tile content
+     card   - card padding, gap between the blocks inside a card (header / body / footer)
+     page   - the one gutter around the cards: between cards, cards to the screen edges,
+              header buttons to the window top and to the cards, cards to the footer */
+  --spacing-tight: 0.375rem;
+  --spacing-inner: 0.75rem;
+  --spacing-card: 1.25rem;
+  --spacing-page: 0.75rem;
+
+  /* Sizes of recurring elements (classes: h-plot, min-h-button, text-label, rounded-card ...).
+     Every size in the UI comes from here or from the spacing scale above, never typed in a component. */
+  --spacing-hair: 0.0625rem;      /* thin divider */
+  --spacing-optical: 0.1875rem;   /* small optical nudge: selector inset, clock centring, plot axis inset */
+  --spacing-bleed: 0.625rem;      /* ghost buttons pull in by this so their icon lines up with the page margin */
+  --spacing-title: 1.25rem;       /* card title line, status chip height */
+  --spacing-control: 2.125rem;    /* small button, selector segment */
+  --spacing-field: 2.25rem;       /* dialog button */
+  --spacing-button: 2.5rem;       /* main buttons: Connect, Begin session, header icons */
+  --spacing-clock: calc(var(--text-clock) * 0.75); /* height of the clock digits (Poppins figures are 0.75em tall) */
+  --spacing-header-button: 9.75rem;
+  --spacing-plot: calc(14.25rem + (100dvh - var(--ref-h))); /* plot strip: takes all extra window height, so every other element keeps the same size on any screen */
+  --spacing-plot-portrait: 8rem;
+  --spacing-dialog-narrow: 44rem;
+  --spacing-dialog-w: 80rem;
+  --spacing-dialog-h: 52rem;
+  --spacing-dialog-w-portrait: 46rem;
+  --spacing-dialog-h-portrait: 74rem;
+
+  --radius-card: 1.75rem;
+
+  /* Type scale */
+  --text-axis: 0.6875rem;     /* plot axis numbers, avg and range readouts */
+  --text-label: 0.8125rem;    /* small labels, captions, plot names */
+  --text-body: 0.9375rem;     /* body text, button labels */
+  --text-header: 1.0625rem;   /* header buttons */
+  --text-wordmark: 1.625rem;
+  --text-stat: 1.8rem;        /* heart rate / HRV numbers */
+  --text-clock: 3.4rem;       /* session clock */
+
+  --shadow-xs: 0 0.0625rem 0.125rem 0 rgb(0 0 0 / 0.05);
+  --shadow-sm: 0 0.0625rem 0.1875rem 0 rgb(0 0 0 / 0.1), 0 0.0625rem 0.125rem -0.0625rem rgb(0 0 0 / 0.1);
+  --shadow-md: 0 0.25rem 0.375rem -0.0625rem rgb(0 0 0 / 0.1), 0 0.125rem 0.25rem -0.125rem rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 0.625rem 0.9375rem -0.1875rem rgb(0 0 0 / 0.1), 0 0.25rem 0.375rem -0.25rem rgb(0 0 0 / 0.1);
+  --shadow-xl: 0 1.25rem 1.5625rem -0.3125rem rgb(0 0 0 / 0.1), 0 0.5rem 0.625rem -0.375rem rgb(0 0 0 / 0.1);
+  --shadow-2xl: 0 1.5625rem 3.125rem -0.75rem rgb(0 0 0 / 0.25);
+}
+
+/* Hairline borders in rem (Tailwind's `border` is a fixed 1px). Browsers always draw at
+   least one device pixel, so these stay visible when the UI is scaled down. */
+@utility hairline {
+  border-width: var(--spacing-hair);
+}
+@utility hairline-t {
+  border-top-width: var(--spacing-hair);
+}
+@utility hairline-b {
+  border-bottom-width: var(--spacing-hair);
+}
+@utility hairline-l {
+  border-left-width: var(--spacing-hair);
+}
+@utility hairline-r {
+  border-right-width: var(--spacing-hair);
+}
+@utility hairline-x {
+  border-left-width: var(--spacing-hair);
+  border-right-width: var(--spacing-hair);
+}
+@utility hairline-y {
+  border-top-width: var(--spacing-hair);
+  border-bottom-width: var(--spacing-hair);
+}
+
+/* Tailwind's preflight already resets margin/padding. The old unlayered
+   `* { margin: 0; padding: 0 }` rule outranked every layered utility
+   (p-*, m-*, space-*), so it is intentionally gone. */
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-  height: 100vh;
-  width: 100vw;
-  box-sizing: border-box;
-  padding: 0;
-  margin: 0;
+  background: var(--app);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
 }
 
-main {
-  padding: 0.5rem;
+/* Card titles: trim the line box to the letters, so the space above a title's tallest letters is
+   exactly the card padding, the same as the space below the last element of the card.
+   Trimming stops at cap height; ascenders (d, f, h, l, t) rise 0.08em above it, so the box is
+   moved down by that much. Browsers without text-box trimming keep the plain line box. */
+@utility title-trim {
+  @supports (text-box: trim-both cap alphabetic) {
+    text-box: trim-both cap alphabetic;
+    margin-top: 0.08em;
+  }
 }
