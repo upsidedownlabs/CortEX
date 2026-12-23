@@ -4,7 +4,7 @@
 import { ColorRGBA } from 'webgl-plot'
 
 /** Returns the colour a "var(--token)" stands for in the current theme; other colours are returned as they are. */
-export function resolveColor(color: string): string {
+function resolveColor(color: string): string {
   const m = /^var\((--[\w-]+)\)$/.exec(color.trim())
   if (!m || typeof document === 'undefined') return color
   return getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim() || color
