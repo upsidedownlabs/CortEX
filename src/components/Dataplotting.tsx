@@ -857,7 +857,7 @@ export default function SignalVisualizer() {
             </main>
 
             {/* Footer: daily wisdom on the left, links on the right */}
-            <footer className="flex flex-none items-center justify-between gap-card hairline-t border-edge px-page py-inner text-label text-ink-muted">
+            <footer className="flex flex-none items-center justify-between gap-card hairline-t border-divider px-page py-inner text-label text-ink-muted">
                 <div className="min-w-0 flex-1">
                     <QuoteCard refreshInterval={9000} />
                 </div>

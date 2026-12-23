@@ -52,6 +52,7 @@ body {
   --panel: #ffffff;
   --edge: #e1e6ee;
   --edge-strong: #c2cbd8;
+  --divider: #d2d9e3;         /* page divider line, between edge and edge-strong */
   --ink: #0b1220;
   --ink-muted: #4a5669;
   --brand: #c2650a;
@@ -84,6 +85,7 @@ body {
   --panel: #152035;
   --edge: #26334b;
   --edge-strong: #36455e;
+  --divider: var(--edge);
   --ink: #f1f5f9;
   --ink-muted: #a2b2c7;
   --brand: #f5a63a;
@@ -111,6 +113,7 @@ body {
   --color-panel: var(--panel);
   --color-edge: var(--edge);
   --color-edge-strong: var(--edge-strong);
+  --color-divider: var(--divider);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-brand: var(--brand);
