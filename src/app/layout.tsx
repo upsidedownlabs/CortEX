@@ -28,11 +28,13 @@ export default function RootLayout({
   return (
     // Dark is the default theme; the app removes the `dark` class on load if the user saved
     // light mode. suppressHydrationWarning covers that client-side class change.
-    <html lang="en" className="dark h-full" suppressHydrationWarning>
+    // The font variables go on <html>: Tailwind defines --font-sans on :root, and a CSS variable
+    // resolves where it is defined, so --font-inter must already exist there.
+    <html lang="en" className={`${inter.variable} ${poppins.variable} dark h-full`} suppressHydrationWarning>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
       </head>
-      <body className={`${inter.variable} ${poppins.variable} font-sans antialiased h-full bg-app text-ink`}>
+      <body className="font-sans antialiased h-full bg-app text-ink">
         {children}
       </body>
     </html>
