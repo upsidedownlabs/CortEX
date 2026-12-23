@@ -660,8 +660,12 @@ export default function SignalVisualizer() {
         // in rem and the root font size follows the window (see globals.css), so the layout is the
         // same at every screen size, resolution and zoom level.
         <div className="flex h-dvh w-full flex-col overflow-hidden bg-app text-sm text-ink">
-            {/* Header: connection on the left, wordmark centred, theme + info on the right */}
+            {/* Header: wordmark on the left, connection centred, theme + info on the right */}
             <header className="grid flex-none grid-cols-[1fr_auto_1fr] items-center gap-inner px-page py-page">
+                <h1 className="font-display text-wordmark font-semibold tracking-tight">
+                    Cort<span className="text-brand-ink">EX</span>
+                </h1>
+
                 <div className="flex items-center gap-tight">
                     <button
                         type="button"
@@ -676,10 +680,6 @@ export default function SignalVisualizer() {
                         {connected ? "Disconnect" : "Connect"}
                     </button>
                 </div>
-
-                <h1 className="font-display text-wordmark font-semibold tracking-tight">
-                    Cort<span className="text-brand-ink">EX</span>
-                </h1>
 
                 <div className={`flex justify-end gap-tight ${HEADER_GHOST_GROUP_BLEED}`}>
                     <button
