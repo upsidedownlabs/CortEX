@@ -4,8 +4,9 @@ import { WebglPlot, WebglLine } from 'webgl-plot';
 import { toColorRGBA, watchTheme } from './themeColor';
 import { mountPlotGrid } from './plotGrid';
 
-// HRV axis: values from 0 to MAX_HRV ms top to bottom, labelled at these values.
-const MAX_HRV = 1400;
+// HRV axis: the plot spans 0 ms at the bottom to MAX_HRV at the top (the range updateHRV maps).
+// Labelled every 400 ms.
+const MAX_HRV = 1500;
 const AXIS_LABELS = [1200, 800, 400];
 
 export type HRVPlotCanvasHandle = {
