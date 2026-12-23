@@ -115,7 +115,7 @@ function FittedRadar({ data, color, name, rem, gridLines, axisColor }: {
                     cy={fit ? fit.cy : "50%"}
                     outerRadius={fit ? fit.r : "65%"}
                 >
-                    <PolarGrid strokeDasharray={`${rem * 0.125} ${rem * 0.1875}`} stroke={gridLines} />
+                    <PolarGrid strokeDasharray={`${rem * 0.125} ${rem * 0.1875}`} stroke={gridLines} strokeWidth={rem * 0.0625} />
                     <PolarAngleAxis
                         dataKey="subject"
                         tick={{ fill: axisColor, fontSize: rem * 0.9375, fontWeight: 500 }}
@@ -575,7 +575,7 @@ export default function SignalVisualizer() {
     // 1rem in CSS pixels. The radar chart draws SVG text and strokes in plain user units, so they
     // are scaled from the live root font size to stay in proportion with the rest of the UI.
     const rem = useRootRem();
-    const gridLines = darkMode ? "#334155" : "#CBD5E1";
+    const gridLines = darkMode ? "#64748B" : "#94A3B8";
     const axisColor = darkMode ? "#A8B5C9" : "#475569";
 
     const toggleTheme = () => {
