@@ -176,11 +176,11 @@ export function SessionResultsModal({
                         <div className="grid flex-none grid-cols-2 gap-2">
                             <div className={tile}>
                                 <div className={tileLabel}>Average HRV</div>
-                                <div className="mt-1 text-sm font-bold">{results.averageHRV ?? "--"} ms</div>
+                                <div className="mt-1 text-sm font-bold">{results.averageHRV ?? "—"} ms</div>
                             </div>
                             <div className={tile}>
                                 <div className={tileLabel}>Average BPM</div>
-                                <div className="mt-1 text-sm font-bold">{results.averageBPM ?? "--"}</div>
+                                <div className="mt-1 text-sm font-bold">{results.averageBPM ?? "—"}</div>
                             </div>
                         </div>
 

@@ -33,6 +33,9 @@ const CHANNEL_COLORS: Record<string, string> = {
 };
 
 const CARD = "rounded-card hairline border-edge bg-panel shadow-card";
+// Shown in place of a value that is not available yet.
+const NO_VALUE = "—";
+
 // Live-trace strip at the bottom of the heart and both EEG cards: one shared size, so the three
 // plots have identical height and sit on the same baseline across the row.
 const PLOT_STRIP = "relative h-plot portrait:h-plot-portrait flex-none overflow-hidden rounded-2xl bg-chip";
@@ -456,18 +459,18 @@ export default function SignalVisualizer() {
             } else {
                 bpmWindow.length = 0;
                 displayedBPM = null;
-                if (currentRef.current) currentRef.current.textContent = "--";
+                if (currentRef.current) currentRef.current.textContent = NO_VALUE;
             }
 
-            if (highRef.current) highRef.current.textContent = high !== null ? `${high}` : "--";
-            if (lowRef.current) lowRef.current.textContent = low !== null ? `${low}` : "--";
-            if (avgRef.current) avgRef.current.textContent = avg !== null ? `${avg}` : "--";
+            if (highRef.current) highRef.current.textContent = high !== null ? `${high}` : NO_VALUE;
+            if (lowRef.current) lowRef.current.textContent = low !== null ? `${low}` : NO_VALUE;
+            if (avgRef.current) avgRef.current.textContent = avg !== null ? `${avg}` : NO_VALUE;
 
             // Update HRV values
-            if (hrvRef.current) hrvRef.current.textContent = hrv !== null ? `${hrv}` : "--";
-            if (hrvHighRef.current) hrvHighRef.current.textContent = hrvHigh !== null ? `${hrvHigh}` : "--";
-            if (hrvLowRef.current) hrvLowRef.current.textContent = hrvLow !== null ? `${hrvLow}` : "--";
-            if (hrvAvgRef.current) hrvAvgRef.current.textContent = hrvAvg !== null ? `${hrvAvg}` : "--";
+            if (hrvRef.current) hrvRef.current.textContent = hrv !== null ? `${hrv}` : NO_VALUE;
+            if (hrvHighRef.current) hrvHighRef.current.textContent = hrvHigh !== null ? `${hrvHigh}` : NO_VALUE;
+            if (hrvLowRef.current) hrvLowRef.current.textContent = hrvLow !== null ? `${hrvLow}` : NO_VALUE;
+            if (hrvAvgRef.current) hrvAvgRef.current.textContent = hrvAvg !== null ? `${hrvAvg}` : NO_VALUE;
 
 
             const currentState = predictState({ sdnn, rmssd, pnn50 });
@@ -600,7 +603,7 @@ export default function SignalVisualizer() {
 
     // Strongest band of the smoothed spectrum, shown under each radar.
     const dominantBand = (data: { subject: string; value: number }[]) =>
-        data.length ? data.reduce((a, b) => (b.value > a.value ? b : a)).subject : "--";
+        data.length ? data.reduce((a, b) => (b.value > a.value ? b : a)).subject : NO_VALUE;
 
     const renderHemisphere = (opts: {
         title: string;
@@ -777,7 +780,7 @@ export default function SignalVisualizer() {
                                         so the tile width is fixed and never changes with the numbers. */}
                                     <div className="grid">
                                         <div className="col-start-1 row-start-1 flex items-baseline gap-1.5">
-                                            <span ref={currentRef} className="font-display text-stat font-medium leading-none tracking-tight tabular-nums">--</span>
+                                            <span ref={currentRef} className="font-display text-stat font-medium leading-none tracking-tight tabular-nums">{NO_VALUE}</span>
                                             <span className="text-sm text-ink-muted">BPM</span>
                                         </div>
                                         <div aria-hidden="true" className="invisible col-start-1 row-start-1 flex items-baseline gap-1.5">
@@ -787,7 +790,7 @@ export default function SignalVisualizer() {
                                     </div>
                                     <div className="grid whitespace-nowrap text-label font-semibold tabular-nums">
                                         <div className="col-start-1 row-start-1">
-                                            <span ref={lowRef}>--</span> · <span ref={avgRef} className="text-brand-ink">--</span> · <span ref={highRef}>--</span>
+                                            <span ref={lowRef}>{NO_VALUE}</span> · <span ref={avgRef} className="text-brand-ink">{NO_VALUE}</span> · <span ref={highRef}>{NO_VALUE}</span>
                                         </div>
                                         <div aria-hidden="true" className="invisible col-start-1 row-start-1">888 · 888 · 888</div>
                                     </div>
@@ -801,7 +804,7 @@ export default function SignalVisualizer() {
                                         so the tile width is fixed and never changes with the numbers. */}
                                     <div className="grid">
                                         <div className="col-start-1 row-start-1 flex items-baseline gap-1.5">
-                                            <span ref={hrvRef} className="font-display text-stat font-medium leading-none tracking-tight tabular-nums">--</span>
+                                            <span ref={hrvRef} className="font-display text-stat font-medium leading-none tracking-tight tabular-nums">{NO_VALUE}</span>
                                             <span className="text-sm text-ink-muted">ms</span>
                                         </div>
                                         <div aria-hidden="true" className="invisible col-start-1 row-start-1 flex items-baseline gap-1.5">
@@ -811,7 +814,7 @@ export default function SignalVisualizer() {
                                     </div>
                                     <div className="grid whitespace-nowrap text-label font-semibold tabular-nums">
                                         <div className="col-start-1 row-start-1">
-                                            <span ref={hrvLowRef}>--</span> · <span ref={hrvAvgRef} className="text-brand-ink">--</span> · <span ref={hrvHighRef}>--</span>
+                                            <span ref={hrvLowRef}>{NO_VALUE}</span> · <span ref={hrvAvgRef} className="text-brand-ink">{NO_VALUE}</span> · <span ref={hrvHighRef}>{NO_VALUE}</span>
                                         </div>
                                         <div aria-hidden="true" className="invisible col-start-1 row-start-1">8888 · 8888 · 8888</div>
                                     </div>
