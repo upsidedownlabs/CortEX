@@ -42,45 +42,61 @@ body {
   overflow: hidden;
 }
 
-/* Design tokens ("Midnight"). Light values are the base; `.dark` overrides them. */
+/* Design tokens ("Midnight"). Light values are the base; `.dark` overrides them.
+   Three depth levels in both themes: app (page) < panel (cards) > chip (plot wells, tiles, selectors).
+   In dark mode the wells sit a step below the card, like a scope screen, so the traces stay bright;
+   the step matches the light theme's, so both themes separate their surfaces equally.
+   The brand keeps one hue in both themes; only its lightness changes. */
 :root {
-  --app: #ffffff;
+  --app: #f3f5f9;
   --panel: #ffffff;
-  --edge: #e2e8f0;
-  --edge-strong: #b6c2d1;
-  --ink: #020817;
-  --ink-muted: #475569;
-  --brand: #b45309;
+  --edge: #e1e6ee;
+  --edge-strong: #c2cbd8;
+  --ink: #0b1220;
+  --ink-muted: #4a5669;
+  --brand: #c2650a;
   --brand-fg: #ffffff;
-  --brand-ink: #b45309;
+  --brand-ink: #a65607; /* brand as text: a deeper shade of the same hue, readable on tiles */
   --btn: #0f172a;
   --btn-fg: #f8fafc;
-  --chip: #f1f5f9;
+  --chip: #eef2f7;
   --ok: #15803d;
-  --track: #e2e8f0;
+  --track: #e1e6ee;
   --tick: #cbd5e1;
   --hero: #ffffff;
+  /* Signals: the same hues in both themes, deeper on light and brighter on dark. */
+  --sig-eeg-l: #c2700f;
+  --sig-eeg-r: #2f72bf;
+  --sig-ecg: #d0414a;
+  --sig-hrv: #178a49;
+  --plot-grid: #7a8699; /* radar grid */
+  --plot-axis: var(--ink-muted); /* radar band labels */
   --card-shadow: 0 0.0625rem 0.125rem rgba(15, 23, 42, 0.05), 0 0.625rem 1.75rem rgba(15, 23, 42, 0.05);
   color-scheme: light;
 }
 
 .dark {
-  --app: #020817;
-  --panel: #030c21;
-  --edge: #1e293b;
-  --edge-strong: #3e4c63;
-  --ink: #f8fafc;
-  --ink-muted: #a8b5c9;
-  --brand: #fbbf24;
+  --app: #0f182a;
+  --panel: #152035;
+  --edge: #26334b;
+  --edge-strong: #36455e;
+  --ink: #f1f5f9;
+  --ink-muted: #a2b2c7;
+  --brand: #f5a63a;
   --brand-fg: #0f172a;
-  --brand-ink: #fbbf24;
-  --btn: #f8fafc;
-  --btn-fg: #0f172a;
-  --chip: #1e293b;
+  --brand-ink: #f5a63a;
+  --btn: #e6ebf2;
+  --btn-fg: #0b1220;
+  --chip: #0e1729;
   --ok: #4ade80;
-  --track: #1e293b;
+  --track: #26334b;
   --tick: #334155;
-  --hero: #030c21;
+  --hero: #152035;
+  --sig-eeg-l: #f2a541;
+  --sig-eeg-r: #68adf2;
+  --sig-ecg: #f47379;
+  --sig-hrv: #3dcb80;
+  --plot-grid: #7d8ca3;
   --card-shadow: 0 0.0625rem 0.125rem rgba(0, 0, 0, 0.4), 0 0.625rem 1.75rem rgba(0, 0, 0, 0.3);
   color-scheme: dark;
 }
@@ -101,6 +117,10 @@ body {
   --color-chip: var(--chip);
   --color-track: var(--track);
   --color-ok: var(--ok);
+  --color-sig-eeg-l: var(--sig-eeg-l);
+  --color-sig-eeg-r: var(--sig-eeg-r);
+  --color-sig-ecg: var(--sig-ecg);
+  --color-sig-hrv: var(--sig-hrv);
   --shadow-card: var(--card-shadow);
 
   /* shadcn/ui tokens used by src/components/ui/* (previously undefined) */
