@@ -188,12 +188,12 @@ body {
   --radius-card: 1.75rem;
 
   /* Type scale */
-  --text-axis: 0.6875rem;     /* plot axis numbers */
+  --text-axis: 0.6875rem;     /* plot axis numbers, avg and range readouts */
   --text-label: 0.8125rem;    /* small labels, captions, plot names */
   --text-body: 0.9375rem;     /* body text, button labels */
   --text-header: 1.0625rem;   /* header buttons */
   --text-wordmark: 1.625rem;
-  --text-stat: 2.25rem;       /* heart rate / HRV numbers */
+  --text-stat: 1.8rem;        /* heart rate / HRV numbers */
   --text-clock: 3.4rem;       /* session clock */
 
   --shadow-xs: 0 0.0625rem 0.125rem 0 rgb(0 0 0 / 0.05);

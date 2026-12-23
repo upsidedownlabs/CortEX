@@ -771,54 +771,41 @@ export default function SignalVisualizer() {
                             </div>
                         </div>
 
-                        {/* Readouts: BPM, HRV and the HRV trend. Same tile: label on top, 0.75rem padding all round. */}
-                        <div className="grid min-h-0 flex-1 grid-cols-[auto_auto_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-inner">
+                        {/* Readouts: BPM, HRV and the HRV trend. Same tile: label on top, 0.75rem padding all round.
+                            Three equal tiles at any window size. */}
+                        <div className="grid min-h-0 flex-1 grid-cols-3 grid-rows-[minmax(0,1fr)] gap-inner">
                             <div className="flex min-w-0 flex-col overflow-hidden rounded-2xl bg-chip p-inner">
                                 <div className="text-label font-semibold tracking-wider text-ink-muted">HEART RATE</div>
                                 <div className="mt-auto flex flex-col gap-tight">
-                                    {/* Each line shares its cell with an invisible copy of the widest possible value,
-                                        so the tile width is fixed and never changes with the numbers. */}
-                                    <div className="grid">
-                                        <div className="col-start-1 row-start-1 flex items-baseline gap-1.5">
-                                            <span ref={currentRef} className="font-display text-stat font-medium leading-none tracking-tight tabular-nums">{NO_VALUE}</span>
-                                            <span className="text-sm text-ink-muted">BPM</span>
-                                        </div>
-                                        <div aria-hidden="true" className="invisible col-start-1 row-start-1 flex items-baseline gap-1.5">
-                                            <span className="font-display text-stat font-medium leading-none tracking-tight tabular-nums">888</span>
-                                            <span className="text-sm">BPM</span>
-                                        </div>
+                                    <div className="flex items-baseline gap-1.5">
+                                        <span ref={currentRef} className="font-display text-stat font-medium leading-none tracking-tight tabular-nums">{NO_VALUE}</span>
+                                        <span className="text-sm text-ink-muted">BPM</span>
                                     </div>
-                                    <div className="grid whitespace-nowrap text-label font-semibold tabular-nums">
-                                        <div className="col-start-1 row-start-1">
-                                            <span ref={lowRef}>{NO_VALUE}</span> · <span ref={avgRef} className="text-brand-ink">{NO_VALUE}</span> · <span ref={highRef}>{NO_VALUE}</span>
+                                    <div className="flex flex-col whitespace-nowrap text-axis leading-tight tabular-nums">
+                                        <div className="flex gap-tight">
+                                            <span className="text-ink-muted">avg</span>
+                                            <span ref={avgRef} className="font-semibold text-brand-ink">{NO_VALUE}</span>
                                         </div>
-                                        <div aria-hidden="true" className="invisible col-start-1 row-start-1">888 · 888 · 888</div>
+                                        {/* low–high range */}
+                                        <div className="flex gap-hair font-semibold"><span ref={lowRef}>{NO_VALUE}</span><span className="text-ink-muted">–</span><span ref={highRef}>{NO_VALUE}</span></div>
                                     </div>
-                                    <div className="-mt-tight whitespace-nowrap text-label leading-tight text-ink-muted">low · avg · high</div>
                                 </div>
                             </div>
-                            <div className="flex min-w-0 flex-col overflow-hidden rounded-2xl bg-chip p-inner" title="HRV: current (ms), then low · avg · high">
+                            <div className="flex min-w-0 flex-col overflow-hidden rounded-2xl bg-chip p-inner" title="HRV: current (ms), average, and low–high range">
                                 <div className="text-label font-semibold tracking-wider text-ink-muted">HRV</div>
                                 <div className="mt-auto flex flex-col gap-tight">
-                                    {/* Each line shares its cell with an invisible copy of the widest possible value,
-                                        so the tile width is fixed and never changes with the numbers. */}
-                                    <div className="grid">
-                                        <div className="col-start-1 row-start-1 flex items-baseline gap-1.5">
-                                            <span ref={hrvRef} className="font-display text-stat font-medium leading-none tracking-tight tabular-nums">{NO_VALUE}</span>
-                                            <span className="text-sm text-ink-muted">ms</span>
-                                        </div>
-                                        <div aria-hidden="true" className="invisible col-start-1 row-start-1 flex items-baseline gap-1.5">
-                                            <span className="font-display text-stat font-medium leading-none tracking-tight tabular-nums">8888</span>
-                                            <span className="text-sm">ms</span>
-                                        </div>
+                                    <div className="flex items-baseline gap-1.5">
+                                        <span ref={hrvRef} className="font-display text-stat font-medium leading-none tracking-tight tabular-nums">{NO_VALUE}</span>
+                                        <span className="text-sm text-ink-muted">ms</span>
                                     </div>
-                                    <div className="grid whitespace-nowrap text-label font-semibold tabular-nums">
-                                        <div className="col-start-1 row-start-1">
-                                            <span ref={hrvLowRef}>{NO_VALUE}</span> · <span ref={hrvAvgRef} className="text-brand-ink">{NO_VALUE}</span> · <span ref={hrvHighRef}>{NO_VALUE}</span>
+                                    <div className="flex flex-col whitespace-nowrap text-axis leading-tight tabular-nums">
+                                        <div className="flex gap-tight">
+                                            <span className="text-ink-muted">avg</span>
+                                            <span ref={hrvAvgRef} className="font-semibold text-brand-ink">{NO_VALUE}</span>
                                         </div>
-                                        <div aria-hidden="true" className="invisible col-start-1 row-start-1">8888 · 8888 · 8888</div>
+                                        {/* low–high range */}
+                                        <div className="flex gap-hair font-semibold"><span ref={hrvLowRef}>{NO_VALUE}</span><span className="text-ink-muted">–</span><span ref={hrvHighRef}>{NO_VALUE}</span></div>
                                     </div>
-                                    <div className="-mt-tight whitespace-nowrap text-label leading-tight text-ink-muted">low · avg · high</div>
                                 </div>
                             </div>
                             <div className="relative min-w-0 overflow-hidden rounded-2xl bg-chip">
