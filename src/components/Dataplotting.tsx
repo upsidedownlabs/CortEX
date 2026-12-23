@@ -841,7 +841,7 @@ export default function SignalVisualizer() {
                                     ref={canvasecgRef}
                                     channels={[2]} // ECG Channel 2
                                     colors={{ 2: CHANNEL_COLORS.ch2 }}
-                                    gridnumber={100}
+                                    gridnumber={50}
                                 />
                             </div>
                             <span className="pointer-events-none absolute left-inner top-inner text-label font-semibold tracking-wider text-ink-muted">

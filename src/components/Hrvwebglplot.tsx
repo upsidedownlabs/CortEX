@@ -1,7 +1,12 @@
 'use client';
-import React, { useEffect, useRef, useImperativeHandle, forwardRef, useCallback } from 'react';
+import React, { useEffect, useRef, useImperativeHandle, forwardRef } from 'react';
 import { WebglPlot, WebglLine } from 'webgl-plot';
 import { toColorRGBA, watchTheme } from './themeColor';
+import { mountPlotGrid } from './plotGrid';
+
+// HRV axis: values from 0 to MAX_HRV ms top to bottom, labelled at these values.
+const MAX_HRV = 1400;
+const AXIS_LABELS = [1200, 800, 400];
 
 export type HRVPlotCanvasHandle = {
     /** Force a redraw of the plot */
@@ -60,108 +65,9 @@ const HRVPlotCanvas = forwardRef<HRVPlotCanvasHandle, Props>(
         }), [darkMode]);
        
         const containerRef = useRef<HTMLDivElement>(null)
-        // Constants (could be props if needed)
-        const samplingRate = 500
-        const selectedBits = 10
-        const theme = 'dark'
-        const gridCreatedRef = useRef(false) // Track if grid has been created
-        const createGridLines = useCallback(() => {
-            if (!containerRef.current) return;
+        // Shared plot grid (plotGrid.ts): the same in every plot, whatever its size.
+        useEffect(() => (containerRef.current ? mountPlotGrid(containerRef.current) : undefined), []);
 
-            // Clear existing grid lines if they exist
-            const existingWrapper = containerRef.current.querySelector('.grid-lines-wrapper');
-            if (existingWrapper) {
-                containerRef.current.removeChild(existingWrapper);
-            }
-
-            const canvasWrapper = document.createElement("div");
-            canvasWrapper.className = "grid-lines-wrapper absolute inset-0 pointer-events-none";
-
-            const opacityDarkMajor = "0.2";
-            const opacityDarkMinor = "0.05";
-            const opacityLightMajor = "0.2";
-            const opacityLightMinor = "0.1";
-            const distanceminor = samplingRate * 0.04;
-            const numGridLines = (Math.pow(2, selectedBits) * 4 / distanceminor);
-
-            // Vertical lines - modified to show only one minor line between major lines
-            const majorLineStepv = 10; // Original major line spacing
-            const linesPerMajorSegmentv = 2; // 1 major + 1 minor line per segment
-            const totalMajorSegmentsv = Math.ceil(numGridLines / majorLineStepv);
-            const totalLinesv = totalMajorSegmentsv * linesPerMajorSegmentv;
-            
-            for (let j = 1; j < totalLinesv; j++) {
-                // Check if this is a major line (every linesPerMajorSegment-th line)
-                const isMajorLine = j % linesPerMajorSegmentv === 0;
-
-                // Calculate the original position index
-                const originalPositionIndex = (j / linesPerMajorSegmentv) * majorLineStepv;
-
-                // Skip if we exceed the original numGridLines
-                if (originalPositionIndex >= numGridLines) continue;
-
-                const gridLineX = document.createElement("div");
-                gridLineX.className = "absolute bg-[rgb(128,128,128)]";
-                gridLineX.style.width = "var(--spacing-hair)";
-                gridLineX.style.height = "100%";
-                gridLineX.style.left = `${((originalPositionIndex / numGridLines) * 100).toFixed(3)}%`;
-                gridLineX.style.opacity = isMajorLine
-                    ? (darkMode ? opacityDarkMajor : opacityLightMajor)
-                    : (darkMode ? opacityDarkMinor : opacityLightMinor);
-                canvasWrapper.appendChild(gridLineX);
-            }
-
-            // Horizontal lines with labels
-            const horizontalline = 35;
-            const maxValue = 1400;
-            // Calculate the step between major lines (5 units apart in your original code)
-            const majorLineStep = 5;
-            // We want only one minor line between major lines, so total lines per major segment is 2 (1 major + 1 minor)
-            const linesPerMajorSegment = 2;
-            // Total major segments is horizontalline / majorLineStep
-            const totalMajorSegments = Math.ceil(horizontalline / majorLineStep);
-            // New total lines is totalMajorSegments * linesPerMajorSegment
-            const totalLines = totalMajorSegments * linesPerMajorSegment;
-
-            for (let j = 1; j < totalLines; j++) {
-                // Check if this is a major line (every linesPerMajorSegment-th line)
-                const isMajorLine = j % linesPerMajorSegment === 0;
-
-                // Calculate the original position index (j / linesPerMajorSegment * majorLineStep)
-                const originalPositionIndex = (j / linesPerMajorSegment) * majorLineStep;
-
-                // Only proceed if we haven't exceeded our original horizontalline count
-                if (originalPositionIndex >= horizontalline) continue;
-
-                const gridLineY = document.createElement("div");
-                gridLineY.className = "absolute bg-[rgb(128,128,128)]";
-                gridLineY.style.height = "var(--spacing-hair)";
-                gridLineY.style.width = "100%";
-                gridLineY.style.top = `${((originalPositionIndex / horizontalline) * 100).toFixed(3)}%`;
-
-                gridLineY.style.opacity = isMajorLine
-                    ? (darkMode ? opacityDarkMajor : opacityLightMajor)
-                    : (darkMode ? opacityDarkMinor : opacityLightMinor);
-
-                canvasWrapper.appendChild(gridLineY);
-                if (isMajorLine) {
-                    const labelValue = Math.round(maxValue - (originalPositionIndex / horizontalline) * maxValue);
-                    if (labelValue % 400 === 0 || labelValue === 0 || labelValue === maxValue) {
-                        const label = document.createElement("div");
-                        label.className = "absolute text-axis font-semibold leading-none pointer-events-none";
-                        label.style.right = "var(--spacing-optical)"; // on the right edge, clear of the heading on the top left
-                        label.style.top = `${((originalPositionIndex / horizontalline) * 100).toFixed(3)}%`;
-                        label.style.transform = "translateY(-50%)";
-                        label.style.color = "var(--ink)";
-                        label.textContent = labelValue.toString();
-                        canvasWrapper.appendChild(label);
-                    }
-                }
-            }
-
-            containerRef.current.appendChild(canvasWrapper);
-        }, [darkMode]);
-        createGridLines();
         useEffect(() => {
             const canvas = canvasRef.current!;
             const resize = () => {
@@ -186,16 +92,6 @@ const HRVPlotCanvas = forwardRef<HRVPlotCanvasHandle, Props>(
             };
         }, []);
 
-        useEffect(() => {
-            const handleResize = () => {
-                createGridLines();
-
-            };
-            window.addEventListener("resize", handleResize);
-            return () => {
-                window.removeEventListener("resize", handleResize);
-            };
-        }, [createGridLines]);
         // Update the initialization part in HRVPlotCanvas.tsx
         useEffect(() => {
             if (!canvasRef.current) return;
@@ -249,6 +145,16 @@ const HRVPlotCanvas = forwardRef<HRVPlotCanvasHandle, Props>(
                     ref={canvasRef}
                     style={{ width: '100%', height: '100%', display: 'block' }}
                 />
+                {/* Axis values on the right edge, clear of the heading on the top left */}
+                {AXIS_LABELS.map((v) => (
+                    <div
+                        key={v}
+                        className="pointer-events-none absolute right-optical -translate-y-1/2 text-axis font-semibold leading-none text-ink"
+                        style={{ top: `${((1 - v / MAX_HRV) * 100).toFixed(3)}%` }}
+                    >
+                        {v}
+                    </div>
+                ))}
             </div>
         );
     }
