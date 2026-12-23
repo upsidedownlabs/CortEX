@@ -641,7 +641,7 @@ export const MeditationSession = ({
 
     // One primary action that changes with the session state.
     const primary = isMeditating
-        ? { label: timeLeft > 0 ? 'Session in progress' : 'End session', onClick: stopMeditation, disabled: timeLeft > 0 }
+        ? { label: timeLeft > 0 ? 'In progress' : 'End session', onClick: stopMeditation, disabled: timeLeft > 0 }
         : sessionResults
             ? { label: 'View results', onClick: () => setShowResults(true), disabled: false }
             : { label: 'Begin session', onClick: startMeditation, disabled: !connected };
@@ -719,7 +719,7 @@ export const MeditationSession = ({
                     onClick={primary.onClick}
                     disabled={primary.disabled}
                     title={!connected && !isMeditating && !sessionResults ? 'Connect your device to begin' : undefined}
-                    className={`h-button w-full flex-none rounded-full hairline px-6 text-body font-bold ${primary.disabled
+                    className={`h-button w-full flex-none whitespace-nowrap rounded-full hairline px-6 text-body font-bold ${primary.disabled
                         ? 'cursor-not-allowed border-edge-strong bg-chip text-ink-muted'
                         : 'cursor-pointer border-btn bg-btn text-btn-fg hover:opacity-90'}`}
                 >
