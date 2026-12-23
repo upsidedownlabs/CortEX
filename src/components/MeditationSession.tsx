@@ -651,7 +651,8 @@ export const MeditationSession = ({
         // Left: title at the top, progress line at the bottom, clock centred between them.
         // Right: length selector and main button, centred on the card, so their top and bottom
         // edges line up with the title and the progress line.
-        <div className="grid w-full grid-cols-[auto_minmax(0,1fr)] gap-x-card">
+        // Fixed shares of the card (6 : 5), so both columns keep the same proportions at any window size.
+        <div className="grid w-full grid-cols-[6fr_5fr] gap-x-card">
             <div className="flex min-w-0 flex-col justify-between gap-inner">
                 <h2 className="flex-none title-trim whitespace-nowrap font-display text-xl font-medium leading-none">Meditation session</h2>
                 <div className="flex h-clock flex-none items-center justify-center pt-optical font-display text-clock font-medium leading-none tracking-tight">{clockText}</div>
