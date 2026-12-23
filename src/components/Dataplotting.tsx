@@ -889,11 +889,11 @@ export default function SignalVisualizer() {
                     </Link>
                     <Link
                         className="underline-offset-4 hover:underline"
-                        href="https://linktr.ee/Upside_Down_Labs_Stores"
+                        href="https://www.upsidedownlabs.in/shop"
                         target="_blank"
                         rel="noopener noreferrer"
                     >
-                        Stores
+                        Store
                     </Link>
                 </nav>
             </footer>
