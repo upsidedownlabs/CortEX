@@ -17,6 +17,7 @@ import Contributors from './Contributors';
 import { WebglPlotCanvasHandle } from "../components/WebglPlotCanvas";
 import HRVPlotCanvas, { HRVPlotCanvasHandle } from '@/components/Hrvwebglplot'
 import { StateIndicator, State } from "@/components/StateIndicator";
+import { HemisphereBrain } from "@/components/HemisphereBrain";
 import { HEADER_BTN_GHOST, HEADER_BTN_OUTLINE, HEADER_BTN_PRIMARY, HEADER_GHOST_GROUP_BLEED } from "./headerButton";
 import { SessionResultsModal } from "../components/SessionResultsModal";
 import { predictState } from "@/lib/stateClassifier";
@@ -609,13 +610,18 @@ export default function SignalVisualizer() {
         data: { subject: string; value: number }[];
         canvasRef: React.Ref<WebglPlotCanvasHandle>;
         channel: number;
+        side: "left" | "right";
     }) => (
         <section className={`${CARD} flex min-h-0 min-w-0 flex-col gap-card p-card`} aria-label={opts.title}>
-            <div className="flex flex-none items-start justify-between gap-inner">
-                <div>
+            <div className="flex-none">
+                {/* Brain icon after the title, centred on the title line in a zero-height box so the row stays the title's height */}
+                <div className="flex items-center gap-tight">
                     <h2 className="title-trim font-display text-xl font-medium leading-none tracking-tight">{opts.title}</h2>
-                    <p className="mt-tight text-label text-ink-muted">Electroencephalogram (EEG)</p>
+                    <div className="flex h-0 items-center">
+                        <HemisphereBrain side={opts.side} color={opts.color} className="h-title w-title" />
+                    </div>
                 </div>
+                <p className="mt-tight text-label text-ink-muted">Electroencephalogram (EEG)</p>
             </div>
             <div className="relative min-h-0 flex-1">
                 <div className="absolute inset-0">{renderRadar(opts.data, opts.color, opts.code)}</div>
@@ -689,6 +695,7 @@ export default function SignalVisualizer() {
             <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] gap-page px-page pb-page portrait:grid-cols-2 portrait:grid-rows-[minmax(0,1.45fr)_minmax(0,1fr)]">
                 {renderHemisphere({
                     title: "Left hemisphere",
+                    side: "left",
                     code: "CH0",
                     color: CHANNEL_COLORS.ch0,
                     data: radarDataCh0Ref.current,
@@ -745,16 +752,16 @@ export default function SignalVisualizer() {
                         aria-label="Heart"
                     >
                         <div className="flex flex-none items-center justify-between gap-inner">
-                            {/* Icon in a zero-height box, centred on the title, so the row is exactly the title's height like every other card */}
-                            <div className="flex items-center gap-2">
-                                <div className="flex h-0 items-center">
-                                <Heart
-                                    className={`h-5 w-5 text-red-600 transition-transform duration-200 dark:text-red-400 ${connected && isBeating ? "scale-125" : "scale-100"}`}
-                                    fill={connected && isBeating ? "currentColor" : "none"}
-                                    strokeWidth={1.75}
-                                />
-                                </div>
+                            {/* Heart icon after the title, like the brain icons: centred on the title line in a zero-height box */}
+                            <div className="flex items-center gap-tight">
                                 <h2 className="title-trim font-display text-xl font-medium leading-none">Heart</h2>
+                                <div className="flex h-0 items-center">
+                                    <Heart
+                                        className={`h-title w-title text-red-600 transition-transform duration-200 dark:text-red-400 ${connected && isBeating ? "scale-125" : "scale-100"}`}
+                                        fill={connected && isBeating ? "currentColor" : "none"}
+                                        strokeWidth={1.75}
+                                    />
+                                </div>
                             </div>
                             {/* Zero-height wrapper: the chip is centred on the title line without making the row taller */}
                             <div className="flex h-0 items-center">
@@ -851,6 +858,7 @@ export default function SignalVisualizer() {
 
                 {renderHemisphere({
                     title: "Right hemisphere",
+                    side: "right",
                     code: "CH1",
                     color: CHANNEL_COLORS.ch1,
                     data: radarDataCh1Ref.current,
