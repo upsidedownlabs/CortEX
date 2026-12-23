@@ -18,6 +18,9 @@ export type WebglPlotCanvasHandle = {
   gridnumber:number
 }
 
+// Width of the gap ahead of the sweep, as a share of the plot width.
+const SWEEP_GAP = 0.01
+
 function hexToColorRGBA(hex: string): ColorRGBA {
   const r = parseInt(hex.slice(1, 3), 16) / 255
   const g = parseInt(hex.slice(3, 5), 16) / 255
@@ -109,6 +112,10 @@ type Props = {
           const val = channeldata[1]; // Adjust if your data format is different
 
           line.setY(idx, val);
+
+          // Blank the points just ahead of the sweep, so a small gap shows where the plot is updating.
+          const gap = Math.max(1, Math.round(n * SWEEP_GAP));
+          for (let k = 1; k <= gap; k++) line.setY((idx + k) % n, NaN);
 
           sweepRef.current = (idx + 1) % n;
 
