@@ -7,32 +7,47 @@
 /* ------------------------------------------------------------------
    Fluid scale: the single source of truth for responsiveness.
 
-   1rem is defined as 1/80 of the window width or 1/45 of its height
-   (a 16:9 reference screen), whichever is smaller. Every size in the app is
-   written in rem, so the whole UI scales as one piece:
-     - it looks identical on every screen size and resolution,
-     - browser zoom changes the window size and the scale together, so zoom
-       does not change the layout either,
-     - the layout always fits, so the page never needs to scroll.
+   Two units, both based on a 16:9 reference screen of 80 x 45:
+     --fluid  1/80 of the window width or 1/45 of its height, whichever is smaller.
+              The layout uses it: spacing, card corners, plot heights, and the large
+              readouts (session clock, heart numbers), so the layout keeps the same
+              proportions on every screen size and resolution.
+     1rem     the same, but it stops growing on large screens (see below). Text,
+              buttons and other controls use it, so they never become enormous.
+   Every size in the app is written in one of the two, and the layout always fits,
+   so the page never needs to scroll.
    Portrait screens use a taller reference (46 x 80) with a stacked layout.
    The second declaration in each pair uses dynamic viewport units (mobile
    browser bars); browsers without them keep the first one.
    ------------------------------------------------------------------ */
-/* Height of the reference screen in rem (see the 1/45 above). Taller windows have more than this, and
+/* Height of the reference screen (see the 1/45 above). Taller windows have more than this, and
    layout that wants to use the extra height measures it as 100dvh - var(--ref-h). */
 :root {
-  --ref-h: 45rem;
+  --fluid: min(calc(100vw / 80), calc(100vh / 45));
+  --fluid: min(calc(100dvw / 80), calc(100dvh / 45));
+  --ref-h: calc(45 * var(--fluid));
 }
 
+@media (orientation: portrait) {
+  :root {
+    --fluid: min(calc(100vw / 46), calc(100vh / 80));
+    --fluid: min(calc(100dvw / 46), calc(100dvh / 80));
+  }
+}
+
+/* The third value stops the growth on large screens: 1rem never goes past 1.125 times the browser's
+   font size (18px by default, reached at about 1440 x 810), so buttons and text don't become enormous
+   on big monitors, while the layout (in --fluid) keeps growing.
+   It is based on the browser's own font size, so browser zoom and the user's font setting still apply. */
 html {
-  font-size: min(calc(100vw / 80), calc(100vh / 45));
-  font-size: min(calc(100dvw / 80), calc(100dvh / 45));
+  font-size: min(calc(100vw / 80), calc(100vh / 45), 1.125rem);
+  font-size: min(calc(100dvw / 80), calc(100dvh / 45), 1.125rem);
 }
 
 @media (orientation: portrait) {
   html {
-    font-size: min(calc(100vw / 46), calc(100vh / 80));
-    font-size: min(calc(100dvw / 46), calc(100dvh / 80));
+    font-size: min(calc(100vw / 46), calc(100vh / 80), 1.125rem);
+    font-size: min(calc(100dvw / 46), calc(100dvh / 80), 1.125rem);
   }
 }
 
@@ -165,9 +180,9 @@ body {
      page   - the one gutter around the cards: between cards, cards to the screen edges,
               header buttons to the window top and to the cards, cards to the footer */
   --spacing-tight: 0.375rem;
-  --spacing-inner: 0.75rem;
-  --spacing-card: 1.25rem;
-  --spacing-page: 0.75rem;
+  --spacing-inner: calc(0.75 * var(--fluid));
+  --spacing-card: calc(1.25 * var(--fluid));
+  --spacing-page: calc(0.75 * var(--fluid));
 
   /* Sizes of recurring elements (classes: h-plot, min-h-button, text-label, rounded-card ...).
      Every size in the UI comes from here or from the spacing scale above, never typed in a component. */
@@ -180,7 +195,7 @@ body {
   --spacing-button: 2.5rem;       /* main buttons: Connect, Begin session, header icons */
   --spacing-clock: calc(var(--text-clock) * 0.75); /* height of the clock digits (Poppins figures are 0.75em tall) */
   --spacing-header-button: 9.75rem;
-  --spacing-plot: calc(14.25rem + (100dvh - var(--ref-h))); /* plot strip: takes all extra window height, so every other element keeps the same size on any screen */
+  --spacing-plot: calc(14.25 * var(--fluid) + (100dvh - var(--ref-h))); /* plot strip: takes all extra window height, so every other element keeps the same size on any screen */
   --spacing-plot-portrait: 8rem;
   --spacing-dialog-narrow: 44rem;
   --spacing-dialog-w: 80rem;
@@ -188,7 +203,8 @@ body {
   --spacing-dialog-w-portrait: 46rem;
   --spacing-dialog-h-portrait: 74rem;
 
-  --radius-card: 1.75rem;
+  --radius-card: calc(1.75 * var(--fluid));
+  --radius-2xl: var(--fluid);     /* tiles and plot wells */
 
   /* Type scale */
   --text-axis: 0.6875rem;     /* plot axis numbers, avg and range readouts */
@@ -196,8 +212,8 @@ body {
   --text-body: 0.9375rem;     /* body text, button labels */
   --text-header: 1.0625rem;   /* header buttons */
   --text-wordmark: 1.625rem;
-  --text-stat: 1.8rem;        /* heart rate / HRV numbers */
-  --text-clock: 3.4rem;       /* session clock */
+  --text-stat: calc(1.8 * var(--fluid));   /* heart rate / HRV numbers: scale with the layout */
+  --text-clock: calc(3.4 * var(--fluid));  /* session clock: scales with the layout */
 
   --shadow-xs: 0 0.0625rem 0.125rem 0 rgb(0 0 0 / 0.05);
   --shadow-sm: 0 0.0625rem 0.1875rem 0 rgb(0 0 0 / 0.1), 0 0.0625rem 0.125rem -0.0625rem rgb(0 0 0 / 0.1);
