@@ -22,7 +22,6 @@ import { HEADER_BTN_GHOST, HEADER_BTN_OUTLINE, HEADER_BTN_PRIMARY, HEADER_GHOST_
 import { SessionResultsModal } from "../components/SessionResultsModal";
 import { predictState } from "@/lib/stateClassifier";
 import { MeditationSession } from '../components/MeditationSession';
-import QuoteCard from './QuoteCard';
 import Link from "next/link";
 
 // Signal colours are theme tokens (globals.css), so every plot, icon and legend dot follows the theme.
@@ -856,11 +855,8 @@ export default function SignalVisualizer() {
                 })}
             </main>
 
-            {/* Footer: daily wisdom on the left, links on the right */}
-            <footer className="flex flex-none items-center justify-between gap-card hairline-t border-divider px-page py-inner text-label text-ink-muted">
-                <div className="min-w-0 flex-1">
-                    <QuoteCard refreshInterval={9000} />
-                </div>
+            {/* Footer: links on the right */}
+            <footer className="flex flex-none items-center justify-end gap-card hairline-t border-divider px-page py-inner text-label text-ink-muted">
                 <nav className="flex items-center gap-card whitespace-nowrap">
                     <span>
                         CortEX | &copy; {new Date().getFullYear()}{" "}

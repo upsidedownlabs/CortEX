@@ -66,7 +66,6 @@ A BLE-enabled biopotential signal board designed for:
 ### 5. Dynamic Feedback
 - Real-time UI adjustments (e.g., color shift, waveform smoothness)
 - Breathing circle animation synced with heart rate
-- Motivational quotes between sessions
 
 ---
 
