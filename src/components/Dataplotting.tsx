@@ -800,11 +800,13 @@ export default function SignalVisualizer() {
                                     />
                                 </div>
                             </div>
-                            {/* State chip, then the hover info at the top right; both in zero-height boxes, centred on the title line */}
+                            {/* State chip (only while connected), then the hover info at the top right; both in zero-height boxes, centred on the title line */}
                             <div className="flex items-center gap-inner">
-                                <div className="flex h-0 items-center">
-                                    <StateIndicator state={displayState} />
-                                </div>
+                                {connected && (
+                                    <div className="flex h-0 items-center">
+                                        <StateIndicator state={displayState} />
+                                    </div>
+                                )}
                                 <HeartInfo />
                             </div>
                         </div>
