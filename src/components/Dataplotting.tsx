@@ -25,9 +25,10 @@ import { MeditationSession } from '../components/MeditationSession';
 import Link from "next/link";
 
 // Signal colours are theme tokens (globals.css), so every plot, icon and legend dot follows the theme.
+// EEG channel 0 (A0P) is on the right of the head, channel 1 (A1P) on the left; colours follow the side.
 const CHANNEL_COLORS: Record<string, string> = {
-    ch0: "var(--sig-eeg-l)", // EEG channel 0
-    ch1: "var(--sig-eeg-r)", // EEG channel 1
+    ch0: "var(--sig-eeg-r)", // EEG channel 0, right hemisphere
+    ch1: "var(--sig-eeg-l)", // EEG channel 1, left hemisphere
     ch2: "var(--sig-ecg)", // ECG channel
 };
 
@@ -635,7 +636,9 @@ export default function SignalVisualizer() {
                 </div>
                 <div className={PLOT_STRIP}>
                     <div className="absolute inset-0">
+                        {/* Keyed by channel: the plot builds its line once, for the channel it mounts with */}
                         <WebglPlotCanvas
+                            key={opts.channel}
                             ref={opts.canvasRef}
                             channels={[opts.channel]}
                             colors={{ [opts.channel]: opts.color }}
@@ -697,11 +700,11 @@ export default function SignalVisualizer() {
                 {renderHemisphere({
                     title: "Left hemisphere",
                     side: "left",
-                    code: "CH0",
-                    color: CHANNEL_COLORS.ch0,
-                    data: radarDataCh0Ref.current,
-                    canvasRef: canvaseeg1Ref,
-                    channel: 0,
+                    code: "CH1",
+                    color: CHANNEL_COLORS.ch1,
+                    data: radarDataCh1Ref.current,
+                    canvasRef: canvaseeg2Ref,
+                    channel: 1,
                 })}
 
                 {/* Centre: meditation session on top, heart below */}
@@ -847,11 +850,11 @@ export default function SignalVisualizer() {
                 {renderHemisphere({
                     title: "Right hemisphere",
                     side: "right",
-                    code: "CH1",
-                    color: CHANNEL_COLORS.ch1,
-                    data: radarDataCh1Ref.current,
-                    canvasRef: canvaseeg2Ref,
-                    channel: 1,
+                    code: "CH0",
+                    color: CHANNEL_COLORS.ch0,
+                    data: radarDataCh0Ref.current,
+                    canvasRef: canvaseeg1Ref,
+                    channel: 0,
                 })}
             </main>
 
