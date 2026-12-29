@@ -275,3 +275,12 @@ body {
     margin-top: 0.08em;
   }
 }
+
+/* Theme switch (toggleTheme in Dataplotting): every colour changes on the same frame. Without this,
+   elements with a colour transition (the toggle, Connect) would lag behind the page in the old
+   theme's colours. */
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}

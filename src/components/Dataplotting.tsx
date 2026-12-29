@@ -1,6 +1,7 @@
 // app/SignalVisualizer.tsx
 "use client";
 import { useState, useRef, useCallback, useEffect, useLayoutEffect } from "react";
+import { flushSync } from "react-dom";
 import { useMotionValue } from "framer-motion";
 import {
     ResponsiveContainer,
@@ -591,7 +592,13 @@ export default function SignalVisualizer() {
 
     const toggleTheme = () => {
         const next = !darkMode;
-        setDarkMode(next);
+        // Switch with colour transitions off, so the whole page changes on the same frame;
+        // they come back two frames later, once the new colours are painted.
+        const root = document.documentElement;
+        root.classList.add("theme-switching");
+        root.classList.toggle("dark", next);
+        flushSync(() => setDarkMode(next));
+        requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("theme-switching")));
         try {
             localStorage.setItem("cortex-theme", next ? "dark" : "light");
         } catch {
