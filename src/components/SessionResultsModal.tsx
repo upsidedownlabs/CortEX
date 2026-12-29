@@ -29,8 +29,8 @@ export type SessionResultsView = {
 };
 
 // Post-session summary dialog.
-// Sized in rem (see globals.css), so it always fits inside the window at any size or zoom and
-// never needs to scroll: the same fixed layout is simply scaled with the rest of the UI.
+// Sized with the layout (see the dialog tokens in globals.css), so it always fits inside the window
+// at any size or zoom and never needs to scroll.
 export function SessionResultsModal({
     results,
     data,

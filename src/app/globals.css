@@ -199,10 +199,12 @@ body {
   --spacing-plot-portrait: 8rem;
   --spacing-popover: calc(26 * var(--fluid)); /* header info dialog: a surface, so it scales with the layout */
   --spacing-dialog-narrow: 44rem;
-  --spacing-dialog-w: 80rem;
-  --spacing-dialog-h: 52rem;
-  --spacing-dialog-w-portrait: 46rem;
-  --spacing-dialog-h-portrait: 74rem;
+  /* Session results dialog: scales with the layout like the cards, so it always fits the window,
+     but never grows past its rem size, so large screens don't get a mostly empty dialog */
+  --spacing-dialog-w: min(calc(64 * var(--fluid)), 80rem);
+  --spacing-dialog-h: min(calc(40 * var(--fluid)), 52rem);
+  --spacing-dialog-w-portrait: min(calc(44 * var(--fluid)), 46rem);
+  --spacing-dialog-h-portrait: min(calc(70 * var(--fluid)), 74rem);
 
   --radius-card: calc(1.75 * var(--fluid));
   --radius-2xl: var(--fluid);     /* tiles and plot wells */
