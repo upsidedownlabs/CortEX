@@ -197,6 +197,7 @@ body {
   --spacing-header-button: 9.75rem;
   --spacing-plot: calc(14.25 * var(--fluid) + (100dvh - var(--ref-h))); /* plot strip: takes all extra window height, so every other element keeps the same size on any screen */
   --spacing-plot-portrait: 8rem;
+  --spacing-popover: calc(26 * var(--fluid)); /* header info dialog: a surface, so it scales with the layout */
   --spacing-dialog-narrow: 44rem;
   --spacing-dialog-w: 80rem;
   --spacing-dialog-h: 52rem;

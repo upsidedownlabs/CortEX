@@ -692,7 +692,7 @@ export default function SignalVisualizer() {
                     >
                         {darkMode ? <Sun className="h-5 w-5" strokeWidth={2} /> : <Moon className="h-5 w-5" strokeWidth={2} />}
                     </button>
-                    <Contributors darkMode={darkMode} />
+                    <Contributors />
                 </div>
             </header>
 

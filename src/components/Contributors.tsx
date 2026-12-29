@@ -1,33 +1,19 @@
 'use client'
+// Header info button and its popup: a short note on what the EEG and ECG readings mean, then the contributors.
+// A small dialog centred on the screen; it scales with the layout (a third of a 16:9 window) and its
+// text stays at the capped text sizes like the rest of the UI.
 import React from "react";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "../components/ui/tooltip";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-} from "../components/ui/card";
-import { Avatar, AvatarFallback, AvatarImage } from "../components/ui/avatar";
-import { Dialog, DialogContent, DialogTrigger, DialogTitle } from '../components/ui/dialog';
 import Link from "next/link";
-import { Badge } from "./ui/badge";
-import { HEADER_BTN_GHOST } from "./headerButton";
-import { Info } from "lucide-react";
+import { Info, X } from "lucide-react";
+import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "./ui/dialog";
+import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
+import { HEADER_BTN_GHOST, HEADER_GHOST_GROUP_BLEED } from "./headerButton";
 import packageJson from '../../package.json';
 
 interface Contributor {
   name: string;
   github: string;
   avatar: string;
-  role?: string;
-}
-
-interface ContributorsProps {
-  darkMode: boolean;
 }
 
 const contributors: Contributor[] = [
@@ -53,106 +39,119 @@ const contributors: Contributor[] = [
   },
 ];
 
-export default function Contributors({ darkMode }: ContributorsProps) {
-  const primaryAccent = "text-brand-ink";
-  const textPrimary = "text-ink";
+// Bands and ranges as computed in webworker/bandPower.worker.ts
+const BANDS = [
+  { name: "Delta", range: "0.5–4 Hz", meaning: "Deep sleep" },
+  { name: "Theta", range: "4–8 Hz", meaning: "Drowsy, deep meditation" },
+  { name: "Alpha", range: "8–12 Hz", meaning: "Calm, relaxed" },
+  { name: "Beta", range: "12–30 Hz", meaning: "Alert, thinking" },
+  { name: "Gamma", range: "30–45 Hz", meaning: "Intense focus" },
+];
 
+// Heart readouts as computed in webworker/bpm.worker.ts (last 5 s of ECG)
+const HEART = [
+  { name: "BPM", meaning: "Beats per minute, 60–100 at rest" },
+  { name: "HRV", meaning: "Time between beats, in ms" },
+  { name: "avg", meaning: "Average over the last 5 seconds" },
+  { name: "low–high", meaning: "Range over the last 5 seconds" },
+];
+
+// Tile heading, same style as the heart card's tile labels
+const HEADING = "text-label font-semibold tracking-wider text-ink-muted";
+// Info tile, same surface as the heart card's tiles. A subgrid of the shared columns, so the
+// label column lines up in both tiles.
+const TILE = "col-span-full grid grid-cols-subgrid gap-y-tight rounded-2xl bg-chip p-inner";
+
+export default function Contributors() {
   return (
     <Dialog>
-      <TooltipProvider>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <DialogTrigger asChild>
-              <button type="button" className={HEADER_BTN_GHOST}>
-                <Info className="h-5 w-5" strokeWidth={2} />
-                <span className="sr-only">View contributors</span>
-              </button>
-            </DialogTrigger>
-          </TooltipTrigger>
-          <TooltipContent>
-            <p>Contributors</p>
-          </TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
+      <DialogTrigger asChild>
+        <button type="button" className={HEADER_BTN_GHOST} aria-label="About CortEX" title="About CortEX">
+          <Info className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+        </button>
+      </DialogTrigger>
 
-      <DialogContent className="w-dialog-narrow max-w-full hairline border-edge bg-panel text-ink">
-        <DialogTitle className="text-2xl font-semibold">
-          <div className="flex items-center space-x-4 gap-2">
-            <h1 className="font-display text-2xl tracking-tight">
-              <span className={`font-bold ${textPrimary}`}>Cort</span>
-              <span className={`${primaryAccent} font-bold`}>EX</span>
-            </h1>
-            <Badge className="bg-chip px-2 py-0.5 text-xs text-ink-muted">
-              v{packageJson.version}
-            </Badge>
+      <DialogContent
+        aria-describedby={undefined}
+        className="w-popover max-w-[calc(100dvw_-_2*var(--spacing-page))] hairline border-edge bg-panel text-ink shadow-card"
+      >
+        {/* Title row like a card's: close button in a zero-height box, its icon on the padding edge */}
+        <div className="flex items-center justify-between gap-inner">
+          <DialogTitle className="flex items-center gap-tight">
+            <span className="font-display text-xl font-semibold leading-none tracking-tight">
+              Cort<span className="text-brand-ink">EX</span>
+            </span>
+            <span className="rounded-full bg-chip px-tight py-hair text-axis font-semibold text-ink-muted">v{packageJson.version}</span>
+          </DialogTitle>
+          <div className={`flex h-0 items-center ${HEADER_GHOST_GROUP_BLEED}`}>
+            <DialogClose className={HEADER_BTN_GHOST} aria-label="Close" title="Close">
+              <X className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+            </DialogClose>
           </div>
-        </DialogTitle>
+        </div>
 
-        <Card className="border-none shadow-none">
-          <CardHeader className="mb-inner p-0">
-            <div className="flex flex-col items-center w-full">
-              <p className="text-2xl font-semibold">Contributors</p>
-              <div className="mb-inner flex items-center gap-2 text-sm text-ink-muted">
-                Listed alphabetically
-              </div>
-              <div className="h-hair w-full bg-edge" />
+        {/* Brain and heart tiles share one grid: label, value, meaning */}
+        <div className="grid grid-cols-[auto_auto_minmax(0,1fr)] gap-x-inner gap-y-inner text-label leading-snug">
+          <div className={TILE}>
+            <div className="col-span-full flex items-baseline justify-between gap-inner">
+              <span className={HEADING}>BRAIN (EEG)</span>
+              <span className="text-axis text-ink-muted">CH1 left, CH0 right</span>
             </div>
-          </CardHeader>
-
-          <CardContent className="p-0">
-            <div className="grid grid-cols-4 gap-inner">
-              {contributors.map((contributor) => (
-                <ContributorCard
-                  key={contributor.github}
-                  contributor={contributor}
-                  darkMode={darkMode}
-                />
+            <div className="col-span-full grid grid-cols-subgrid tabular-nums">
+              {BANDS.map((b) => (
+                <React.Fragment key={b.name}>
+                  <span className="font-semibold">{b.name}</span>
+                  <span className="whitespace-nowrap text-ink-muted">{b.range}</span>
+                  <span className="truncate text-ink-muted">{b.meaning}</span>
+                </React.Fragment>
               ))}
             </div>
-          </CardContent>
-        </Card>
+            <p className="col-span-full text-ink-muted">Alpha and theta usually rise as you relax.</p>
+          </div>
+
+          <div className={TILE}>
+            <div className="col-span-full flex items-baseline justify-between gap-inner">
+              <span className={HEADING}>HEART (ECG)</span>
+              <span className="text-axis text-ink-muted">CH2</span>
+            </div>
+            <div className="col-span-full grid grid-cols-subgrid">
+              {HEART.map((h) => (
+                <React.Fragment key={h.name}>
+                  <span className="whitespace-nowrap font-semibold">{h.name}</span>
+                  <span className="col-span-2 truncate text-ink-muted">{h.meaning}</span>
+                </React.Fragment>
+              ))}
+            </div>
+            <p className="col-span-full text-ink-muted">More variation usually means calmer.</p>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-tight">
+          <span className={HEADING}>CONTRIBUTORS</span>
+          <div className="grid grid-cols-2 gap-tight">
+            {contributors.map((c) => (
+              <Link
+                key={c.github}
+                href={`https://github.com/${c.github}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={`@${c.github}`}
+                className="flex min-w-0 items-center gap-tight rounded-full p-optical pr-inner hover:bg-chip"
+              >
+                <Avatar className="h-control w-control">
+                  <AvatarImage src={`${c.avatar}${c.avatar.includes("?") ? "&" : "?"}size=64`} alt="" className="object-cover" />
+                  <AvatarFallback className="bg-chip text-axis font-semibold text-ink-muted">
+                    {c.name.split(' ').map((n) => n[0]).join('')}
+                  </AvatarFallback>
+                </Avatar>
+                <span className="truncate text-label font-medium">{c.name}</span>
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        <p className="text-axis text-ink-muted">For learning and wellness only, not a medical device.</p>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function ContributorCard({ contributor, darkMode }: { contributor: Contributor, darkMode: boolean }) {
-  return (
-    <Link
-      href={`https://github.com/${contributor.github}`}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="group"
-    >
-      <TooltipProvider>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <div className="flex flex-col items-center gap-inner rounded-lg p-inner transition-all duration-200 hover:bg-accent">
-              <Avatar className="h-16 w-16 border-2 border-transparent group-hover:border-primary">
-                <AvatarImage
-                  src={`${contributor.avatar}?size=128`}
-                  alt={contributor.name}
-                  className="object-cover"
-                />
-                <AvatarFallback className="bg-primary text-primary-foreground">
-                  {contributor.name.split(' ').map(n => n[0]).join('')}
-                </AvatarFallback>
-              </Avatar>
-
-              <div className="relative text-center">
-                <p className="font-medium group-hover:text-primary transition-colors">
-                  {contributor.name}
-                </p>
-
-                <p className="pointer-events-none absolute inset-x-0 top-full text-xs text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">
-                  @{contributor.github}
-                </p>
-              </div>
-            </div>
-          </TooltipTrigger>
-
-        </Tooltip>
-      </TooltipProvider>
-    </Link>
   );
 }
