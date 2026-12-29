@@ -20,18 +20,21 @@
    The second declaration in each pair uses dynamic viewport units (mobile
    browser bars); browsers without them keep the first one.
    ------------------------------------------------------------------ */
-/* Height of the reference screen (see the 1/45 above). Taller windows have more than this, and
-   layout that wants to use the extra height measures it as 100dvh - var(--ref-h). */
+/* Height of the reference screen (see the 1/45 above). Taller windows have more than this:
+   --extra-h is that extra height (0 on 16:9 and wider), shared out by the plots, the radars,
+   the heart tiles and the session clock, so the cards keep their 16:9 proportions. */
 :root {
   --fluid: min(calc(100vw / 80), calc(100vh / 45));
   --fluid: min(calc(100dvw / 80), calc(100dvh / 45));
   --ref-h: calc(45 * var(--fluid));
+  --extra-h: calc(100dvh - var(--ref-h));
 }
 
 @media (orientation: portrait) {
   :root {
     --fluid: min(calc(100vw / 46), calc(100vh / 80));
     --fluid: min(calc(100dvw / 46), calc(100dvh / 80));
+    --extra-h: 0px; /* the stacked portrait layout sizes its plots on its own */
   }
 }
 
@@ -193,9 +196,9 @@ body {
   --spacing-control: 2.125rem;    /* small button, selector segment */
   --spacing-field: 2.25rem;       /* dialog button */
   --spacing-button: 2.5rem;       /* main buttons: Connect, Begin session, header icons */
-  --spacing-clock: calc(var(--text-clock) * 0.75); /* height of the clock digits (Poppins figures are 0.75em tall) */
+  --spacing-clock: calc(var(--text-clock) * 0.75 + var(--extra-h) * 0.17); /* clock box: the digits (Poppins figures are 0.75em tall), plus some extra height as space around them */
   --spacing-header-button: 9.75rem;
-  --spacing-plot: calc(14.25 * var(--fluid) + (100dvh - var(--ref-h))); /* plot strip: takes all extra window height, so every other element keeps the same size on any screen */
+  --spacing-plot: calc(14.25 * var(--fluid) + var(--extra-h) / 2); /* plot strip: half the extra height; the radars and heart tiles take the other half */
   --spacing-plot-portrait: 8rem;
   --spacing-popover: calc(26 * var(--fluid)); /* header info dialog: a surface, so it scales with the layout */
   --spacing-dialog-narrow: 44rem;
@@ -216,7 +219,7 @@ body {
   --text-header: 1.0625rem;   /* header buttons */
   --text-wordmark: 1.625rem;
   --text-stat: calc(1.8 * var(--fluid));   /* heart rate / HRV numbers: scale with the layout */
-  --text-clock: calc(3.4 * var(--fluid));  /* session clock: scales with the layout */
+  --text-clock: calc(3.4 * var(--fluid) + var(--extra-h) * 0.03);  /* session clock: scales with the layout, a little more on tall screens */
 
   --shadow-xs: 0 0.0625rem 0.125rem 0 rgb(0 0 0 / 0.05);
   --shadow-sm: 0 0.0625rem 0.1875rem 0 rgb(0 0 0 / 0.1), 0 0.0625rem 0.125rem -0.0625rem rgb(0 0 0 / 0.1);
