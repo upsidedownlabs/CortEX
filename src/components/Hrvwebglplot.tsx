@@ -1,6 +1,13 @@
 'use client';
-import React, { useEffect, useRef, useImperativeHandle, forwardRef, useCallback } from 'react';
-import { WebglPlot, WebglLine, ColorRGBA } from 'webgl-plot';
+import React, { useEffect, useRef, useImperativeHandle, forwardRef } from 'react';
+import { WebglPlot, WebglLine } from 'webgl-plot';
+import { toColorRGBA, watchTheme } from './themeColor';
+import { mountPlotGrid } from './plotGrid';
+
+// HRV axis: the plot spans 0 ms at the bottom to MAX_HRV at the top (the range updateHRV maps).
+// Labelled every 400 ms.
+const MAX_HRV = 1500;
+const AXIS_LABELS = [1200, 800, 400];
 
 export type HRVPlotCanvasHandle = {
     /** Force a redraw of the plot */
@@ -15,26 +22,21 @@ export type HRVPlotCanvasHandle = {
 type Props = {
     /** Number of points to display */
     numPoints?: number;
-    /** Hex color for the line */
+    /** Line colour: "#rrggbb" or a theme token such as "var(--sig-hrv)" */
     color?: string;
     darkMode?: boolean;
 };
 
 
 const HRVPlotCanvas = forwardRef<HRVPlotCanvasHandle, Props>(
-    ({ numPoints = 2000, color = '#d97706', darkMode = false }, ref) => {
+    ({ numPoints = 2000, color = 'var(--sig-hrv)', darkMode = false }, ref) => {
         const canvasRef = useRef<HTMLCanvasElement>(null);
         const plotRef = useRef<WebglPlot | null>(null);
         const lineRef = useRef<WebglLine | null>(null);
+        // Two copies of the trace, drawn half a hairline (--spacing-hair, in rem) above and below it,
+        // make the thin WebGL line read as a thicker stroke. They only mirror the main line's values.
+        const edgeLinesRef = useRef<{ line: WebglLine; sign: number }[]>([]);
         const sweepRef = useRef(0);
-
-        // convert hex to ColorRGBA
-        function hexToRGBA(hex: string): ColorRGBA {
-            const r = parseInt(hex.slice(1, 3), 16) / 255;
-            const g = parseInt(hex.slice(3, 5), 16) / 255;
-            const b = parseInt(hex.slice(5, 7), 16) / 255;
-            return new ColorRGBA(r, g, b, 1);
-        }
 
         // expose imperative methods
         useImperativeHandle(ref, () => ({
@@ -47,6 +49,15 @@ const HRVPlotCanvas = forwardRef<HRVPlotCanvasHandle, Props>(
                 if (!line) return;
                 const idx = sweepRef.current;
                 line.setY(idx, a);
+                const canvasEl = canvasRef.current;
+                // Offset = half a hairline, converted from rem to canvas pixels, then to clip space (2 units tall).
+                const rootStyle = getComputedStyle(document.documentElement);
+                const remPx = parseFloat(rootStyle.fontSize) || 16;
+                const hairRem = parseFloat(rootStyle.getPropertyValue('--spacing-hair')) || 0.0625;
+                const stroke = canvasEl && canvasEl.height > 0
+                    ? ((hairRem * remPx / 2) * (window.devicePixelRatio || 1) * 2) / canvasEl.height
+                    : 0;
+                edgeLinesRef.current.forEach(({ line: edge, sign }) => edge.setY(idx, a + sign * stroke));
                 sweepRef.current = (idx + 1) % line.numPoints;
                 plotRef.current?.update();
             },
@@ -55,108 +66,9 @@ const HRVPlotCanvas = forwardRef<HRVPlotCanvasHandle, Props>(
         }), [darkMode]);
        
         const containerRef = useRef<HTMLDivElement>(null)
-        // Constants (could be props if needed)
-        const samplingRate = 500
-        const selectedBits = 10
-        const theme = 'dark'
-        const gridCreatedRef = useRef(false) // Track if grid has been created
-        const createGridLines = useCallback(() => {
-            if (!containerRef.current) return;
+        // Shared plot grid (plotGrid.ts): the same in every plot, whatever its size.
+        useEffect(() => (containerRef.current ? mountPlotGrid(containerRef.current) : undefined), []);
 
-            // Clear existing grid lines if they exist
-            const existingWrapper = containerRef.current.querySelector('.grid-lines-wrapper');
-            if (existingWrapper) {
-                containerRef.current.removeChild(existingWrapper);
-            }
-
-            const canvasWrapper = document.createElement("div");
-            canvasWrapper.className = "grid-lines-wrapper absolute inset-0 pointer-events-none";
-
-            const opacityDarkMajor = "0.2";
-            const opacityDarkMinor = "0.05";
-            const opacityLightMajor = "0.2";
-            const opacityLightMinor = "0.1";
-            const distanceminor = samplingRate * 0.04;
-            const numGridLines = (Math.pow(2, selectedBits) * 4 / distanceminor);
-
-            // Vertical lines - modified to show only one minor line between major lines
-            const majorLineStepv = 5; // Original major line spacing
-            const linesPerMajorSegmentv = 2; // 1 major + 1 minor line per segment
-            const totalMajorSegmentsv = Math.ceil(numGridLines / majorLineStepv);
-            const totalLinesv = totalMajorSegmentsv * linesPerMajorSegmentv;
-            
-            for (let j = 1; j < totalLinesv; j++) {
-                // Check if this is a major line (every linesPerMajorSegment-th line)
-                const isMajorLine = j % linesPerMajorSegmentv === 0;
-
-                // Calculate the original position index
-                const originalPositionIndex = (j / linesPerMajorSegmentv) * majorLineStepv;
-
-                // Skip if we exceed the original numGridLines
-                if (originalPositionIndex >= numGridLines) continue;
-
-                const gridLineX = document.createElement("div");
-                gridLineX.className = "absolute bg-[rgb(128,128,128)]";
-                gridLineX.style.width = "1px";
-                gridLineX.style.height = "100%";
-                gridLineX.style.left = `${((originalPositionIndex / numGridLines) * 100).toFixed(3)}%`;
-                gridLineX.style.opacity = isMajorLine
-                    ? (darkMode ? opacityDarkMajor : opacityLightMajor)
-                    : (darkMode ? opacityDarkMinor : opacityLightMinor);
-                canvasWrapper.appendChild(gridLineX);
-            }
-
-            // Horizontal lines with labels
-            const horizontalline = 35;
-            const maxValue = 1400;
-            // Calculate the step between major lines (5 units apart in your original code)
-            const majorLineStep = 5;
-            // We want only one minor line between major lines, so total lines per major segment is 2 (1 major + 1 minor)
-            const linesPerMajorSegment = 2;
-            // Total major segments is horizontalline / majorLineStep
-            const totalMajorSegments = Math.ceil(horizontalline / majorLineStep);
-            // New total lines is totalMajorSegments * linesPerMajorSegment
-            const totalLines = totalMajorSegments * linesPerMajorSegment;
-
-            for (let j = 1; j < totalLines; j++) {
-                // Check if this is a major line (every linesPerMajorSegment-th line)
-                const isMajorLine = j % linesPerMajorSegment === 0;
-
-                // Calculate the original position index (j / linesPerMajorSegment * majorLineStep)
-                const originalPositionIndex = (j / linesPerMajorSegment) * majorLineStep;
-
-                // Only proceed if we haven't exceeded our original horizontalline count
-                if (originalPositionIndex >= horizontalline) continue;
-
-                const gridLineY = document.createElement("div");
-                gridLineY.className = "absolute bg-[rgb(128,128,128)]";
-                gridLineY.style.height = "1px";
-                gridLineY.style.width = "100%";
-                gridLineY.style.top = `${((originalPositionIndex / horizontalline) * 100).toFixed(3)}%`;
-
-                gridLineY.style.opacity = isMajorLine
-                    ? (darkMode ? opacityDarkMajor : opacityLightMajor)
-                    : (darkMode ? opacityDarkMinor : opacityLightMinor);
-
-                canvasWrapper.appendChild(gridLineY);
-                if (isMajorLine) {
-                    const labelValue = Math.round(maxValue - (originalPositionIndex / horizontalline) * maxValue);
-                    if (labelValue % 200 === 0 || labelValue === 0 || labelValue === maxValue) {
-                        const label = document.createElement("div");
-                        label.className = "absolute text-[0.65rem] pointer-events-none";
-                        label.style.left = "4px";
-                        label.style.top = `${((originalPositionIndex / horizontalline) * 100).toFixed(3)}%`;
-                        label.style.transform = "translateY(-50%)";
-                        label.style.color = darkMode ? "rgba(255,255,255,0.7)" : "rgba(0,0,0,0.7)";
-                        label.textContent = labelValue.toString();
-                        canvasWrapper.appendChild(label);
-                    }
-                }
-            }
-
-            containerRef.current.appendChild(canvasWrapper);
-        }, [darkMode]);
-        createGridLines();
         useEffect(() => {
             const canvas = canvasRef.current!;
             const resize = () => {
@@ -181,22 +93,12 @@ const HRVPlotCanvas = forwardRef<HRVPlotCanvasHandle, Props>(
             };
         }, []);
 
-        useEffect(() => {
-            const handleResize = () => {
-                createGridLines();
-
-            };
-            window.addEventListener("resize", handleResize);
-            return () => {
-                window.removeEventListener("resize", handleResize);
-            };
-        }, [createGridLines]);
         // Update the initialization part in HRVPlotCanvas.tsx
         useEffect(() => {
             if (!canvasRef.current) return;
             const canvas = canvasRef.current;
             const plot = new WebglPlot(canvas);
-            const line = new WebglLine(hexToRGBA(color), numPoints);
+            const line = new WebglLine(toColorRGBA(color), numPoints);
 
             // space X from -1 to 1
             line.lineSpaceX(-1, 2 / numPoints);
@@ -207,7 +109,15 @@ const HRVPlotCanvas = forwardRef<HRVPlotCanvasHandle, Props>(
             }
 
 
+            const edges = [1, -1].map((sign) => {
+                const edge = new WebglLine(toColorRGBA(color), numPoints);
+                edge.lineSpaceX(-1, 2 / numPoints);
+                for (let i = 0; i < edge.numPoints; i++) edge.setY(i, 0);
+                plot.addLine(edge);
+                return { line: edge, sign };
+            });
             plot.addLine(line);
+            edgeLinesRef.current = edges;
             plotRef.current = plot;
             lineRef.current = line;
             sweepRef.current = 0;
@@ -217,8 +127,16 @@ const HRVPlotCanvas = forwardRef<HRVPlotCanvasHandle, Props>(
             return () => {
                 plotRef.current = null;
                 lineRef.current = null;
+                edgeLinesRef.current = [];
             };
         }, [numPoints, color]);
+
+        // Recolour the trace when the theme switches, so it follows the theme token.
+        useEffect(() => watchTheme(() => {
+            const lines = [lineRef.current, ...edgeLinesRef.current.map((e) => e.line)];
+            lines.forEach((l) => { if (l) l.color = toColorRGBA(color); });
+            plotRef.current?.update();
+        }), [color]);
 
 
         return (
@@ -226,8 +144,18 @@ const HRVPlotCanvas = forwardRef<HRVPlotCanvasHandle, Props>(
 
                 <canvas
                     ref={canvasRef}
-                    style={{ width: '100%', height: '100%' }}
+                    style={{ width: '100%', height: '100%', display: 'block' }}
                 />
+                {/* Axis values on the right edge, clear of the heading on the top left */}
+                {AXIS_LABELS.map((v) => (
+                    <div
+                        key={v}
+                        className="pointer-events-none absolute right-optical -translate-y-1/2 text-axis font-semibold leading-none text-ink"
+                        style={{ top: `${((1 - v / MAX_HRV) * 100).toFixed(3)}%` }}
+                    >
+                        {v}
+                    </div>
+                ))}
             </div>
         );
     }
