@@ -858,12 +858,15 @@ export default function SignalVisualizer() {
                 })}
             </main>
 
-            {/* Footer: links on the right */}
-            <footer className="flex flex-none items-center justify-end gap-card hairline-t border-divider px-page py-inner text-label text-ink-muted">
-                <nav className="flex items-center gap-card whitespace-nowrap">
+            {/* Footer: copyright on the left, links on the right */}
+            <footer className="flex flex-none items-center justify-between gap-card hairline-t border-divider px-page py-inner text-label text-ink-muted">
+                <span className="whitespace-nowrap">
+                    CortEX | &copy; {new Date().getFullYear()}{" "}
                     <Link className="underline-offset-4 hover:underline" href="https://upsidedownlabs.tech/" target="_blank" rel="noopener noreferrer">
                         Upside Down Labs
                     </Link>
+                </span>
+                <nav className="flex items-center gap-card whitespace-nowrap">
                     <Link
                         className="underline-offset-4 hover:underline"
                         target="_blank"
