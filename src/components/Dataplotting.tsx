@@ -15,6 +15,7 @@ import { Heart, Moon, Sun } from 'lucide-react';
 import { useBleStream } from '../components/Bledata';
 import WebglPlotCanvas from '../components/WebglPlotCanvas';
 import Contributors from './Contributors';
+import { HeartInfo, HemisphereInfo } from './CardInfo';
 import { WebglPlotCanvasHandle } from "../components/WebglPlotCanvas";
 import HRVPlotCanvas, { HRVPlotCanvasHandle } from '@/components/Hrvwebglplot'
 import { StateIndicator, State } from "@/components/StateIndicator";
@@ -35,7 +36,7 @@ const GithubMark = ({ className }: { className?: string }) => (
 );
 
 // Signal colours are theme tokens (globals.css), so every plot, icon and legend dot follows the theme.
-// EEG channel 0 (A0P) is on the right of the head, channel 1 (A1P) on the left; colours follow the side.
+// EEG channel 0 (A0P) is on the right of the forehead, channel 1 (A1P) on the left; colours follow the side.
 const CHANNEL_COLORS: Record<string, string> = {
     ch0: "var(--sig-eeg-r)", // EEG channel 0, right hemisphere
     ch1: "var(--sig-eeg-l)", // EEG channel 1, left hemisphere
@@ -628,16 +629,21 @@ export default function SignalVisualizer() {
         data: { subject: string; value: number }[];
         canvasRef: React.Ref<WebglPlotCanvasHandle>;
         channel: number;
+        pin: string;
         side: "left" | "right";
     }) => (
         <section className={`${CARD} flex min-h-0 min-w-0 flex-col gap-card p-card`} aria-label={opts.title}>
             <div className="flex-none">
-                {/* Brain icon after the title, centred on the title line in a zero-height box so the row stays the title's height */}
-                <div className="flex items-center gap-tight">
-                    <h2 className="title-trim font-display text-xl font-medium leading-none tracking-tight">{opts.title}</h2>
-                    <div className="flex h-0 items-center">
-                        <HemisphereBrain side={opts.side} color={opts.color} className="h-title w-title" />
+                {/* Brain icon after the title, centred on the title line in a zero-height box so the row stays the title's height.
+                    Hover info at the top right; it opens under this row. */}
+                <div className="relative flex items-center justify-between gap-inner">
+                    <div className="flex items-center gap-tight">
+                        <h2 className="title-trim font-display text-xl font-medium leading-none tracking-tight">{opts.title}</h2>
+                        <div className="flex h-0 items-center">
+                            <HemisphereBrain side={opts.side} color={opts.color} className="h-title w-title" />
+                        </div>
                     </div>
+                    <HemisphereInfo side={opts.side} code={opts.code} pin={opts.pin} />
                 </div>
                 <p className="mt-tight text-label text-ink-muted">Electroencephalogram (EEG)</p>
             </div>
@@ -727,6 +733,7 @@ export default function SignalVisualizer() {
                     title: "Left hemisphere",
                     side: "left",
                     code: "CH1",
+                    pin: "A1P",
                     color: CHANNEL_COLORS.ch1,
                     data: radarDataCh1Ref.current,
                     canvasRef: canvaseeg2Ref,
@@ -778,10 +785,10 @@ export default function SignalVisualizer() {
                     </section>
 
                     <section
-                        className={`${CARD} flex min-h-0 flex-1 flex-col gap-card overflow-hidden p-card`}
+                        className={`${CARD} flex min-h-0 flex-1 flex-col gap-card p-card`}
                         aria-label="Heart"
                     >
-                        <div className="flex flex-none items-center justify-between gap-inner">
+                        <div className="relative flex flex-none items-center justify-between gap-inner">
                             {/* Heart icon after the title, like the brain icons: centred on the title line in a zero-height box */}
                             <div className="flex items-center gap-tight">
                                 <h2 className="title-trim font-display text-xl font-medium leading-none">Heart</h2>
@@ -793,9 +800,12 @@ export default function SignalVisualizer() {
                                     />
                                 </div>
                             </div>
-                            {/* Zero-height wrapper: the chip is centred on the title line without making the row taller */}
-                            <div className="flex h-0 items-center">
-                                <StateIndicator state={displayState} />
+                            {/* State chip, then the hover info at the top right; both in zero-height boxes, centred on the title line */}
+                            <div className="flex items-center gap-inner">
+                                <div className="flex h-0 items-center">
+                                    <StateIndicator state={displayState} />
+                                </div>
+                                <HeartInfo />
                             </div>
                         </div>
 
@@ -877,6 +887,7 @@ export default function SignalVisualizer() {
                     title: "Right hemisphere",
                     side: "right",
                     code: "CH0",
+                    pin: "A0P",
                     color: CHANNEL_COLORS.ch0,
                     data: radarDataCh0Ref.current,
                     canvasRef: canvaseeg1Ref,

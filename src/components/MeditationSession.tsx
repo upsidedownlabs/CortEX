@@ -6,6 +6,7 @@ import { Minus, TrendingDown, TrendingUp } from 'lucide-react';
 import { exportToPDF, SessionResultsType } from './SessionExport/exportToPDF';
 import { DurationSelector } from './DurationSelector';
 import type { SessionTrend } from './SessionResultsModal';
+import { SessionInfo } from './CardInfo';
 
 export const MeditationSession = ({
     onStartSession,
@@ -649,8 +650,8 @@ export const MeditationSession = ({
     return (
         // Two columns that both span the card from its top padding to its bottom padding.
         // Left: title at the top, progress line at the bottom, clock centred between them.
-        // Right: length selector and main button, centred on the card, so their top and bottom
-        // edges line up with the title and the progress line.
+        // Right: hover info on the title's line at the top right (like the other cards), then the
+        // length selector and main button, one card gap below it, ending on the progress line.
         // Fixed shares of the card (6 : 5), so both columns keep the same proportions at any window size.
         <div className="grid w-full grid-cols-[6fr_5fr] gap-x-card">
             <div className="flex min-w-0 flex-col justify-between gap-inner">
@@ -671,60 +672,68 @@ export const MeditationSession = ({
                 </div>
             </div>
 
-            <div className="flex min-w-0 flex-col justify-center gap-inner">
-                {/* One fixed-size slot: length selector, session hint or result actions share the same space, so the card never changes size. */}
-                <div className="grid min-w-0">
-                    <div className={`col-start-1 row-start-1 ${isMeditating || sessionResults ? 'invisible' : ''}`}>
-                        <DurationSelector
-                            selectedDuration={duration}
-                            onDurationChange={setDuration}
-                            disabled={!connected || isMeditating || !!sessionResults}
-                            darkMode={darkMode}
-                        />
-                    </div>
-                    {isMeditating && (
-                        <div role="status" className="col-start-1 row-start-1 flex items-center justify-center overflow-hidden text-center text-label leading-tight text-ink-muted">
-                            {hintText}
-                        </div>
-                    )}
-                    {sessionResults && !isMeditating && (
-                        <div className="col-start-1 row-start-1 flex rounded-full hairline border-edge-strong bg-chip p-optical">
-                            <button
-                                type="button"
-                                onClick={() => downloadSessionResults('pdf')}
-                                className="min-h-control min-w-0 flex-auto cursor-pointer whitespace-nowrap rounded-full px-1 text-label font-semibold text-ink hover:bg-panel"
-                            >
-                                Save PDF
-                            </button>
-                            {renderSessionResults && renderSessionResults({
-                                dominantBands: sessionResults.dominantBands,
-                                mostFrequent: sessionResults.mostFrequent,
-                                convert: sessionResults.convert,
-                                avgSymmetry: sessionResults.avgSymmetry,
-                                duration: sessionResults.formattedDuration,
-                                averages: sessionResults.averages,
-                                focusScore: sessionResults.focusScore,
-                                statePercentages: sessionResults.statePercentages,
-                                goodMeditationPct: sessionResults.goodMeditationPct,
-                                averageHRV: sessionResults.averageHRV,
-                                averageBPM: sessionResults.averageBPM,
-                                trends: trendItems,
-                            })}
-                        </div>
-                    )}
+            <div className="flex min-w-0 flex-col justify-between gap-card">
+                {/* Info row: exactly the title's height (an invisible, zero-width copy of the title line), so the
+                    icon sits on the title's line; the info opens under this row */}
+                <div className="relative flex flex-none items-center justify-end">
+                    <span aria-hidden="true" className="invisible w-0 overflow-hidden whitespace-nowrap title-trim font-display text-xl font-medium leading-none">M</span>
+                    <SessionInfo />
                 </div>
+                <div className="flex flex-none flex-col gap-inner">
+                    {/* One fixed-size slot: length selector, session hint or result actions share the same space, so the card never changes size. */}
+                    <div className="grid min-w-0">
+                        <div className={`col-start-1 row-start-1 ${isMeditating || sessionResults ? 'invisible' : ''}`}>
+                            <DurationSelector
+                                selectedDuration={duration}
+                                onDurationChange={setDuration}
+                                disabled={!connected || isMeditating || !!sessionResults}
+                                darkMode={darkMode}
+                            />
+                        </div>
+                        {isMeditating && (
+                            <div role="status" className="col-start-1 row-start-1 flex items-center justify-center overflow-hidden text-center text-label leading-tight text-ink-muted">
+                                {hintText}
+                            </div>
+                        )}
+                        {sessionResults && !isMeditating && (
+                            <div className="col-start-1 row-start-1 flex rounded-full hairline border-edge-strong bg-chip p-optical">
+                                <button
+                                    type="button"
+                                    onClick={() => downloadSessionResults('pdf')}
+                                    className="min-h-control min-w-0 flex-auto cursor-pointer whitespace-nowrap rounded-full px-1 text-label font-semibold text-ink hover:bg-panel"
+                                >
+                                    Save PDF
+                                </button>
+                                {renderSessionResults && renderSessionResults({
+                                    dominantBands: sessionResults.dominantBands,
+                                    mostFrequent: sessionResults.mostFrequent,
+                                    convert: sessionResults.convert,
+                                    avgSymmetry: sessionResults.avgSymmetry,
+                                    duration: sessionResults.formattedDuration,
+                                    averages: sessionResults.averages,
+                                    focusScore: sessionResults.focusScore,
+                                    statePercentages: sessionResults.statePercentages,
+                                    goodMeditationPct: sessionResults.goodMeditationPct,
+                                    averageHRV: sessionResults.averageHRV,
+                                    averageBPM: sessionResults.averageBPM,
+                                    trends: trendItems,
+                                })}
+                            </div>
+                        )}
+                    </div>
 
-                <button
-                    type="button"
-                    onClick={primary.onClick}
-                    disabled={primary.disabled}
-                    title={!connected && !isMeditating && !sessionResults ? 'Connect your device to begin' : undefined}
-                    className={`h-button w-full flex-none whitespace-nowrap rounded-full hairline px-6 text-body font-bold ${primary.disabled
-                        ? 'cursor-not-allowed border-edge-strong bg-chip text-ink-muted'
-                        : 'cursor-pointer border-btn bg-btn text-btn-fg hover:opacity-90'}`}
-                >
-                    {primary.label}
-                </button>
+                    <button
+                        type="button"
+                        onClick={primary.onClick}
+                        disabled={primary.disabled}
+                        title={!connected && !isMeditating && !sessionResults ? 'Connect your device to begin' : undefined}
+                        className={`h-button w-full flex-none whitespace-nowrap rounded-full hairline px-6 text-body font-bold ${primary.disabled
+                            ? 'cursor-not-allowed border-edge-strong bg-chip text-ink-muted'
+                            : 'cursor-pointer border-btn bg-btn text-btn-fg hover:opacity-90'}`}
+                    >
+                        {primary.label}
+                    </button>
+                </div>
             </div>
         </div>
     );

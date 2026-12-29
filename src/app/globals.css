@@ -35,6 +35,7 @@
     --fluid: min(calc(100vw / 46), calc(100vh / 80));
     --fluid: min(calc(100dvw / 46), calc(100dvh / 80));
     --extra-h: 0px; /* the stacked portrait layout sizes its plots on its own */
+    --spacing-tip: calc(19 * var(--fluid)); /* card hover info: portrait cards are narrower */
   }
 }
 
@@ -201,6 +202,7 @@ body {
   --spacing-plot: calc(14.25 * var(--fluid) + var(--extra-h) / 2); /* plot strip: half the extra height; the radars and heart tiles take the other half */
   --spacing-plot-portrait: 8rem;
   --spacing-popover: calc(26 * var(--fluid)); /* header info dialog: a surface, so it scales with the layout */
+  --spacing-tip: calc(22 * var(--fluid)); /* card hover info: just under a card's content width */
   --spacing-dialog-narrow: 44rem;
   /* Session results dialog: scales with the layout like the cards, so it always fits the window,
      but never grows past its rem size, so large screens don't get a mostly empty dialog */
